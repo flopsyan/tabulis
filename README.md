@@ -1,5 +1,7 @@
 # Tabulis
 
+This project is vibe-coded: the code was written with AI (Claude Code).
+
 An Android app for [BookStack](https://www.bookstackapp.com) wikis: read, search and write
 your pages, also offline. It talks to any BookStack through its API and looks like the
 server it is connected to.
@@ -19,7 +21,8 @@ server it is connected to.
 - **Everything around a page**: tags, attachments (also uploading), comments with replies, page
   contents, previous and next page, moving to another book or chapter, export as PDF or Markdown.
 - **BookStack's search** when online, including its search syntax.
-- **All BookStack languages**, reusing BookStack's own translations.
+- **All BookStack languages**: texts BookStack has come from its own translations, the app's own
+  texts were translated by AI.
 
 ## Installation
 

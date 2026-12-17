@@ -52,29 +52,34 @@ def png(w, h, rgb):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
 
 
-linux = call("POST", "books", {"name": "Linux Server", "description_html": "<p>Anleitungen für die <strong>Debian</strong>-VMs.</p>", "tags": [{"name": "Bereich", "value": "Homelab"}]})
-netz = call("POST", "books", {"name": "Netzwerk", "description": "VLANs, DNS und WireGuard."})
-rezepte = call("POST", "books", {"name": "Rezepte", "description": "Was gekocht wird."})
-lose = call("POST", "books", {"name": "Buch ohne Regal"})
-call("POST", "shelves", {"name": "Server", "description": "Alles rund um den Server.", "books": [linux["id"], netz["id"]]})
-call("POST", "shelves", {"name": "Persönlich", "books": [rezepte["id"]]})
+linux = call("POST", "books", {"name": "Linux Servers", "description_html": "<p>Guides for the <strong>Debian</strong> VMs.</p>", "tags": [{"name": "Area", "value": "Homelab"}]})
+net = call("POST", "books", {"name": "Networking", "description": "VLANs, DNS and WireGuard."})
+recipes = call("POST", "books", {"name": "Recipes", "description": "What gets cooked at home."})
+loose = call("POST", "books", {"name": "Loose Notes"})
+call("POST", "shelves", {"name": "Homelab", "description": "Everything around the servers.", "books": [linux["id"], net["id"]]})
+call("POST", "shelves", {"name": "Personal", "books": [recipes["id"]]})
 
-anl = call("POST", "chapters", {"book_id": linux["id"], "name": "Anleitungen", "description": "Schritt für Schritt."})
-klein = call("POST", "chapters", {"book_id": linux["id"], "name": "Kleinigkeiten"})
+guides = call("POST", "chapters", {"book_id": linux["id"], "name": "Guides", "description": "Step by step."})
+snippets = call("POST", "chapters", {"book_id": linux["id"], "name": "Snippets"})
 
-md = call("POST", "pages", {"chapter_id": anl["id"], "name": "Docker installieren", "markdown": """# Docker installieren
+call("POST", "pages", {"chapter_id": snippets["id"], "name": "A Long Article", "html": "".join(f"<h2>Section {i}</h2>" + "".join(f"<p>Paragraph {i}.{j}: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.</p>" for j in range(6)) for i in range(1, 16))})
+call("POST", "pages", {"book_id": recipes["id"], "name": "Pancakes", "html": "<ul><li>250 g flour</li><li>3 eggs</li><li>500 ml milk</li></ul><p>Whisk everything and fry in a hot pan.</p>"})
+call("POST", "pages", {"book_id": loose["id"], "name": "Alone", "markdown": "Just one page."})
+call("POST", "pages", {"book_id": net["id"], "name": "WireGuard", "markdown": "## Add a peer\n\n```ini\n[Peer]\nPublicKey = abc\nAllowedIPs = 10.0.0.2/32\n```\n"})
 
-Kurze Anleitung für **Debian 13**. Siehe auch [Netzwerk](%s/books/netzwerk).
+md = call("POST", "pages", {"chapter_id": guides["id"], "name": "Install Docker", "markdown": """# Install Docker
 
-## Voraussetzungen
+A short guide for **Debian 13**. See also [Networking](%s/books/networking).
 
-- Ein Benutzer mit `sudo`
-- Internetzugang
-  - auch über einen Proxy
+## Requirements
 
-1. Paketquellen aktualisieren
-2. Docker installieren
-3. Testen
+- A user with `sudo`
+- Internet access
+  - a proxy works too
+
+1. Update the package lists
+2. Install Docker
+3. Test it
 
 ```bash
 sudo apt update
@@ -82,58 +87,54 @@ sudo apt install docker.io
 docker run --rm hello-world
 ```
 
-| Dienst | Port | Öffentlich |
+| Service | Port | Public |
 |---|---|---|
-| BookStack | 6875 | nein |
-| Keycloak | 8080 | ja |
+| BookStack | 6875 | no |
+| Keycloak | 8080 | yes |
 
-> Zitat: Erst lesen, dann tippen.
+> Read first, then type.
 
-<p class="callout info">Der Daemon startet nach der Installation von selbst.</p>
+<p class="callout info">The daemon starts on its own after the install.</p>
 
-<p class="callout warning">Nicht als root arbeiten.</p>
+<p class="callout warning">Do not work as root.</p>
 
-- [x] Installiert
-- [ ] Getestet
+- [x] Installed
+- [ ] Tested
 
-Text mit ~~durchgestrichen~~ und *kursiv*.
-""" % BASE, "tags": [{"name": "OS", "value": "Debian"}, {"name": "Status", "value": "fertig"}]})
+Text with ~~strikethrough~~ and *italics*.
+""" % BASE, "tags": [{"name": "OS", "value": "Debian"}, {"name": "Status", "value": "done"}]})
 
-img = call("POST", "image-gallery", {"type": "gallery", "uploaded_to": md["id"], "name": "diagramm.png"}, {"image": ("diagramm.png", png(640, 360, (32, 110, 167)), "image/png")})
-call("PUT", f"pages/{md['id']}", {"markdown": call("GET", f"pages/{md['id']}")["markdown"] + "\n\n## Bild\n\n" + img["content"]["markdown"] + "\n"})
+img = call("POST", "image-gallery", {"type": "gallery", "uploaded_to": md["id"], "name": "diagram.png"}, {"image": ("diagram.png", png(640, 360, (32, 110, 167)), "image/png")})
+call("PUT", f"pages/{md['id']}", {"markdown": call("GET", f"pages/{md['id']}")["markdown"] + "\n\n## Diagram\n\n" + img["content"]["markdown"] + "\n"})
 
-wys = call("POST", "pages", {"chapter_id": anl["id"], "name": "Backups einrichten", "html": """
-<h2>Überblick</h2>
-<p>Jeder Dienst bekommt ein <strong>tägliches</strong> Backup. Details stehen in <a href="%s/books/linux-server/page/docker-installieren">Docker installieren</a>.</p>
-<p class="callout success">Vaultwarden ist schon eingerichtet.</p>
-<p class="callout danger">Nie das laufende Datenverzeichnis einer Datenbank kopieren.</p>
-<h3>Datenbanken</h3>
-<ol><li>Dump erstellen</li><li>Auf das NAS kopieren</li><li>Alte Dumps löschen</li></ol>
+wys = call("POST", "pages", {"chapter_id": guides["id"], "name": "Set Up Backups", "html": """
+<h2>Overview</h2>
+<p>Every service gets a <strong>daily</strong> backup. The details are in <a href="%s/books/linux-servers/page/install-docker">Install Docker</a>.</p>
+<p class="callout success">Vaultwarden is already set up.</p>
+<p class="callout danger">Never copy a running database's data directory.</p>
+<h3>Databases</h3>
+<ol><li>Create a dump</li><li>Copy it to the NAS</li><li>Delete old dumps</li></ol>
 <pre><code class="language-bash">mysqldump --single-transaction bookstack &gt; bookstack.sql</code></pre>
-<details><summary>Warum kein Kopieren?</summary><p>Weil die Dateien mitten im Schreiben sein können.</p></details>
-<table><thead><tr><th>Dienst</th><th>Methode</th></tr></thead><tbody><tr><td>Gitea</td><td>gitea dump</td></tr><tr><td>Keycloak</td><td>pg_dump</td></tr></tbody></table>
-<blockquote><p>Ein Backup, das nie zurückgespielt wurde, ist keins.</p></blockquote>
-<p>Inline <code>code</code>, <em>kursiv</em>, <u>unterstrichen</u>, <s>durch</s>, H<sub>2</sub>O und x<sup>2</sup>.</p>
+<details><summary>Why not just copy?</summary><p>Because the files may be in the middle of a write.</p></details>
+<table><thead><tr><th>Service</th><th>Method</th></tr></thead><tbody><tr><td>Gitea</td><td>gitea dump</td></tr><tr><td>Keycloak</td><td>pg_dump</td></tr></tbody></table>
+<blockquote><p>A backup that was never restored is no backup.</p></blockquote>
+<p>Inline <code>code</code>, <em>italics</em>, <u>underlined</u>, <s>struck</s>, H<sub>2</sub>O and x<sup>2</sup>.</p>
 <hr>
-<ul><li>Punkt eins<ul><li>Unterpunkt</li></ul></li><li>Punkt zwei</li></ul>
+<ul><li>Point one<ul><li>Sub point</li></ul></li><li>Point two</li></ul>
 """ % BASE})
 
-call("POST", "pages", {"chapter_id": klein["id"], "name": "Langer Artikel", "html": "".join(f"<h2>Abschnitt {i}</h2>" + "".join(f"<p>Absatz {i}.{j}: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.</p>" for j in range(6)) for i in range(1, 16))})
-call("POST", "pages", {"book_id": linux["id"], "name": "Seite ohne Kapitel", "markdown": "Eine Seite direkt im Buch.\n\nLink auf die [Backups](%s/link/%d)." % (BASE, wys["id"])})
-call("POST", "pages", {"book_id": netz["id"], "name": "WireGuard", "markdown": "## Peer anlegen\n\n```ini\n[Peer]\nPublicKey = abc\nAllowedIPs = 10.0.0.2/32\n```\n"})
-call("POST", "pages", {"book_id": rezepte["id"], "name": "Pfannkuchen", "html": "<ul><li>250 g Mehl</li><li>3 Eier</li><li>500 ml Milch</li></ul><p>Alles verrühren und ausbacken.</p>"})
-call("POST", "pages", {"book_id": lose["id"], "name": "Allein", "markdown": "Nur eine Seite."})
+call("POST", "pages", {"book_id": linux["id"], "name": "Page Without a Chapter", "markdown": "A page directly in the book.\n\nA link to the [backups](%s/link/%d)." % (BASE, wys["id"])})
 
-call("POST", "attachments", {"name": "Notizen.txt", "uploaded_to": md["id"]}, {"file": ("notizen.txt", "Eine Textdatei.\n".encode(), "text/plain")})
-call("POST", "attachments", {"name": "Docker-Doku", "uploaded_to": md["id"], "link": "https://docs.docker.com"})
-c = call("POST", "comments", {"page_id": md["id"], "html": "<p>Muss ich noch testen.</p>"})
-call("POST", "comments", {"page_id": md["id"], "reply_to": c["local_id"], "html": "<p>Ist getestet.</p>"})
+call("POST", "attachments", {"name": "Notes.txt", "uploaded_to": md["id"]}, {"file": ("notes.txt", "A text file.\n".encode(), "text/plain")})
+call("POST", "attachments", {"name": "Docker docs", "uploaded_to": md["id"], "link": "https://docs.docker.com"})
+c = call("POST", "comments", {"page_id": md["id"], "html": "<p>Still needs testing.</p>"})
+call("POST", "comments", {"page_id": md["id"], "reply_to": c["local_id"], "html": "<p>Tested now.</p>"})
 
 if EXTRA:
-    bulk = call("POST", "books", {"name": "Massentest", "description": f"{EXTRA} Seiten für den Sync."})
+    bulk = call("POST", "books", {"name": "Bulk Test", "description": f"{EXTRA} pages for the sync."})
     chap = None
     for i in range(EXTRA):
         if i % 20 == 0:
-            chap = call("POST", "chapters", {"book_id": bulk["id"], "name": f"Teil {i // 20 + 1}"})
-        call("POST", "pages", {"chapter_id": chap["id"], "name": f"Seite {i + 1}", "markdown": f"# Seite {i + 1}\n\nInhalt Nummer {i + 1} mit dem Suchwort zebra{i}."})
+            chap = call("POST", "chapters", {"book_id": bulk["id"], "name": f"Part {i // 20 + 1}"})
+        call("POST", "pages", {"chapter_id": chap["id"], "name": f"Page {i + 1}", "markdown": f"# Page {i + 1}\n\nContent number {i + 1} with the search word zebra{i}."})
 print("seeded")
