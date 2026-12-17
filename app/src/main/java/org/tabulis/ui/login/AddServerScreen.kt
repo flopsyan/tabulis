@@ -64,14 +64,17 @@ fun AddServerScreen(existing: Account?, onDone: () -> Unit, onCancel: (() -> Uni
     var secret by rememberSaveable { mutableStateOf("") }
     var showSecret by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    // A problem with the address shows under the address, one with the token under the secret.
+    var serverError by remember { mutableStateOf<String?>(null) }
+    var tokenError by remember { mutableStateOf<String?>(null) }
     val url = normalizeServer(server)
     val insecure = url != null && url.startsWith("http://") && !Regex("""^http://(localhost|127\.|10\.|192\.168\.)""").containsMatchIn(url)
 
     fun connect() {
         if (url == null || tokenId.isBlank() || secret.isBlank() || busy) return
         busy = true
-        error = null
+        serverError = null
+        tokenError = null
         scope.launch {
             val api = BookStackApi(url, tokenId.trim(), secret.trim(), app.http)
             try {
@@ -87,13 +90,13 @@ fun AddServerScreen(existing: Account?, onDone: () -> Unit, onCancel: (() -> Uni
                 }
                 onDone()
             } catch (e: ApiException) {
-                error = when (e) {
-                    is ApiException.Offline -> s["app.server_unreachable"]
-                    is ApiException.NotBookStack -> s["app.not_bookstack"]
-                    is ApiException.Unauthorized -> s["app.token_wrong"]
-                    is ApiException.NoApiPermission -> s.f("app.needs_api_permission", "permission" to s["settings.role_access_api"])
-                    is ApiException.RateLimited -> s["app.rate_limited"]
-                    else -> e.message?.takeIf { it.isNotBlank() } ?: s["app.server_unreachable"]
+                when (e) {
+                    is ApiException.Offline -> serverError = s["app.server_unreachable"]
+                    is ApiException.NotBookStack -> serverError = s["app.not_bookstack"]
+                    is ApiException.Unauthorized -> tokenError = s["app.token_wrong"]
+                    is ApiException.NoApiPermission -> tokenError = s.f("app.needs_api_permission", "permission" to s["settings.role_access_api"])
+                    is ApiException.RateLimited -> serverError = s["app.rate_limited"]
+                    else -> serverError = s["errors.error_occurred"]
                 }
             } finally {
                 busy = false
@@ -119,23 +122,24 @@ fun AddServerScreen(existing: Account?, onDone: () -> Unit, onCancel: (() -> Uni
                     }
                     Text(s["app.connect_intro"], color = bs.text, fontSize = 15.sp, lineHeight = 22.sp)
                     Field(
-                        server, { server = it; error = null }, s["app.server_address"],
+                        server, { server = it; serverError = null }, s["app.server_address"],
                         placeholder = "wiki.example.org",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
                         hint = if (insecure) s["app.http_warning"] else null,
+                        error = serverError,
                     )
                     Field(
-                        tokenId, { tokenId = it; error = null }, s["settings.user_api_token_id"],
+                        tokenId, { tokenId = it; tokenError = null }, s["settings.user_api_token_id"],
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
                         mono = true,
                     )
                     Field(
-                        secret, { secret = it; error = null }, s["settings.user_api_token_secret"],
+                        secret, { secret = it; tokenError = null }, s["settings.user_api_token_secret"],
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { connect() }),
                         visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
                         mono = true,
-                        error = error,
+                        error = tokenError,
                         trailing = {
                             IconBtn(
                                 if (showSecret) R.drawable.bs_watch_ignore else R.drawable.bs_watch,

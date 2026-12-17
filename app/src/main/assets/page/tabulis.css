@@ -71,3 +71,14 @@ html.dark-mode .tb-pending { color: #888; }
 .page-content h4 { font-size: 1.2em; }
 .page-content h5 { font-size: 1.1em; }
 body { padding-bottom: 72px; }
+/* Flat cards like the app's lists; borders that show on #222 without glaring. */
+.tb-card, .tb-prevnext a { box-shadow: none; }
+html.dark-mode .page-content td, html.dark-mode .page-content th { border-color: #555; }
+.tb-list li, .tb-comment { border-color: #ddd; }
+html.dark-mode .tb-list li, html.dark-mode .tb-comment { border-color: #555; }
+.page-content pre { font-size: 13px; }
+/* 48 dp tap targets for the links the app adds. */
+.tb-small-link { display: inline-block; padding: 12px 0; }
+.tb-list li { padding: 0; }
+.tb-list a { padding: 12px 0; }
+.tb-button { padding: 12px 18px; }

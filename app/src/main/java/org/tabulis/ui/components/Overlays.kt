@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -80,7 +82,7 @@ fun BsDialog(
                 .border(1.dp, bs.border, RoundedCornerShape(6.dp))
                 .padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 10.dp),
         ) {
-            Text(title, Modifier.padding(end = 8.dp).semantics { heading() }, color = bs.heading, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            Text(title, Modifier.padding(end = 8.dp).semantics { heading(); paneTitle = title }, color = bs.heading, fontSize = 18.sp, fontWeight = FontWeight.Medium)
             if (text != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(text, Modifier.padding(end = 8.dp), color = bs.text, fontSize = 15.sp, lineHeight = 21.sp)
@@ -88,7 +90,8 @@ fun BsDialog(
             Column(Modifier.padding(end = 8.dp), content = content)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                TextBtn(t("common.cancel"), Modifier.focusRequester(cancel), onClick = onDismiss)
+                // A dialog that only informs has nothing to cancel.
+                TextBtn(if (action != null) t("common.cancel") else t("common.close"), Modifier.focusRequester(cancel), onClick = onDismiss)
                 if (action != null) PrimaryButton(action, danger = danger, enabled = actionEnabled) { onAction() }
             }
         }
@@ -110,7 +113,7 @@ fun ConfirmDialog(title: String, action: String, onConfirm: () -> Unit, onDismis
 fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val bs = LocalBs.current
     BsDialog(title, onDismiss) {
-        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp).selectableGroup()) {
             options.forEach { (value, label) ->
                 val on = value == selected
                 Row(
@@ -126,10 +129,10 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, selected: S
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (on) bs.primary else bs.muted, CircleShape),
+                        Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (on) bs.accent else bs.muted, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (on) Box(Modifier.size(10.dp).clip(CircleShape).background(bs.primary))
+                        if (on) Box(Modifier.size(10.dp).clip(CircleShape).background(bs.accent))
                     }
                     Text(label, Modifier.padding(start = 14.dp), color = bs.heading, fontSize = 15.sp)
                 }
@@ -166,14 +169,15 @@ fun ToastHost(host: SnackbarHostState, modifier: Modifier = Modifier) {
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(4.dp))
-                .background(if (error) bs.negative else Color(0xFF333333))
+                // The light red keeps white text at 7.5:1 in dark mode too, where the dark theme's red would not.
+                .background(if (error) Color(0xFFAB0F0E) else Color(0xFF333333))
                 .semantics { liveRegion = LiveRegionMode.Polite }
                 .padding(start = 16.dp, end = 4.dp)
                 .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(data.visuals.message, Modifier.weight(1f).padding(vertical = 12.dp), color = Color.White, fontSize = 14.sp)
-            data.visuals.actionLabel?.let { label -> TextBtn(label, color = Color(0xFF8CC4F0)) { data.performAction() } }
+            data.visuals.actionLabel?.let { label -> TextBtn(label, color = if (error) Color.White else Color(0xFF8CC4F0)) { data.performAction() } }
         }
     }
 }
@@ -192,6 +196,18 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp), content = content)
     }
+}
+
+/** The title at the top of a sheet, styled like a dialog's. */
+@Composable
+fun SheetTitle(text: String) {
+    Text(
+        text,
+        Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp).semantics { heading() },
+        color = LocalBs.current.heading,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.Medium,
+    )
 }
 
 @Composable

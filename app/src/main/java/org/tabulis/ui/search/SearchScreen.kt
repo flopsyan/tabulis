@@ -79,7 +79,6 @@ fun SearchScreen(initial: String, bookId: Long) {
         busy = true
         val local = withContext(Dispatchers.IO) { wiki.searchLocal(q).filter { bookId <= 0 || it.type != "bookshelf" } }
         results = if (bookId > 0) local.filter { it.type != "book" } else local
-        offline = true
         try {
             val answer = if (bookId > 0) wiki.api.searchBook(bookId, q, 1) else wiki.api.search(q, 1)
             results = answer.data.map { h ->
@@ -87,7 +86,8 @@ fun SearchScreen(initial: String, bookId: Long) {
             }
             offline = false
         } catch (e: ApiException) {
-            // The offline results stay.
+            // The offline results stay, and say so.
+            offline = true
         }
         busy = false
     }

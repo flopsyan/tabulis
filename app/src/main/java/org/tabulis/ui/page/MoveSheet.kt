@@ -30,7 +30,7 @@ fun MoveSheet(bookId: Long, chapterId: Long?, onDismiss: () -> Unit, onMove: (Lo
     val bs = LocalBs.current
     val targets = rememberWiki { books().map { it to chapters(it.id) } }
     Sheet(onDismiss) {
-        Text(s["entities.pages_move"], Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = bs.heading, fontSize = 16.sp)
+        org.tabulis.ui.components.SheetTitle(s["entities.pages_move"])
         Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
             targets.orEmpty().forEach { (book, chapters) ->
                 Target(R.drawable.bs_book, bs.book, book.name, 0, book.id == bookId && chapterId == null) { onDismiss(); onMove(book.id, null) }
@@ -45,12 +45,13 @@ fun MoveSheet(bookId: Long, chapterId: Long?, onDismiss: () -> Unit, onMove: (Lo
 @Composable
 private fun Target(icon: Int, color: androidx.compose.ui.graphics.Color, name: String, depth: Int, current: Boolean, onClick: () -> Unit) {
     val bs = LocalBs.current
+    val label = LocalStrings.current[if (icon == R.drawable.bs_book) "entities.book" else "entities.chapter"]
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !current, role = Role.Button, onClick = onClick).padding(start = (24 + depth * 24).dp, end = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BsIcon(icon, color, size = 20.dp)
+        BsIcon(icon, color, size = 20.dp, label = label)
         Text(name, Modifier.weight(1f), color = if (current) bs.muted else color, fontSize = 15.sp)
         if (current) BsIcon(R.drawable.bs_check, bs.muted, size = 18.dp)
     }

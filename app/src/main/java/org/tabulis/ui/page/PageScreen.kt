@@ -75,6 +75,7 @@ import org.tabulis.ui.components.IconBtn
 import org.tabulis.ui.components.LocalToaster
 import org.tabulis.ui.components.Sheet
 import org.tabulis.ui.components.SheetRow
+import org.tabulis.ui.components.SheetTitle
 import org.tabulis.ui.components.Spinner
 import org.tabulis.ui.components.Toaster
 import org.tabulis.ui.rememberWiki
@@ -92,7 +93,8 @@ fun PageScreen(id: Long, anchor: String) {
     val scope = rememberCoroutineScope()
     val wiki = nav.wiki
     val page = rememberWiki(id) { page(current(id)) }
-    val where = rememberWiki(id) { page(current(id))?.let { p -> listOfNotNull(bookName(p.bookId), p.chapterId?.let(::chapterName)).joinToString(" / ") } }
+    val names = rememberWiki(id) { page(current(id))?.let { p -> bookName(p.bookId) to p.chapterId?.let(::chapterName) } }
+    val where = names?.let { (b, c) -> listOfNotNull(b, c).joinToString(" / ") }
     val neighbours = rememberWiki(id) { neighbours(current(id)) }
     val status by wiki.status.collectAsStateWithLifecycle()
     var attachments by remember { mutableStateOf<List<AttachmentItem>>(emptyList()) }
@@ -128,14 +130,18 @@ fun PageScreen(id: Long, anchor: String) {
     val account = wiki.account
     val palette = if (dark) account.colors.dark else account.colors.light
     val headings = remember(page?.html) { page?.html?.let(Html::headings).orEmpty() }
-    val fontScale = LocalConfiguration.current.fontScale
+    // The reader follows the system's non-linear font scale (Android 14+) for its 15 px body.
+    val displayMetrics = context.resources.displayMetrics
+    val textZoom = (android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 15f, displayMetrics) / displayMetrics.density / 15f * 100).toInt()
+    val narrow = LocalConfiguration.current.screenWidthDp < 360
     val currentNav by rememberUpdatedState(nav)
 
     Screen(
         title = page?.name ?: s["entities.page"],
         subtitle = where,
         actions = {
-            if (headings.isNotEmpty()) IconBtn(R.drawable.bs_contents, s["entities.pages_navigation"], bs.onPrimary) { contents = true }
+            // Below 360 dp three actions leave no room for the title; the contents move to the menu.
+            if (headings.isNotEmpty() && !narrow) IconBtn(R.drawable.bs_contents, s["entities.pages_navigation"], bs.onPrimary) { contents = true }
             if (page?.hasContent == true) IconBtn(R.drawable.bs_edit, s["common.edit"], bs.onPrimary) {
                 nav.go(EditorRoute(pageId = page.id, wysiwyg = !page.isMarkdown))
             }
@@ -164,7 +170,7 @@ fun PageScreen(id: Long, anchor: String) {
                         }
                     },
                     update = { view ->
-                        view.settings.textZoom = (fontScale * 100).toInt()
+                        view.settings.textZoom = textZoom
                         view.webViewClient = ReaderClient(
                             wiki = wiki,
                             onRoute = { url -> currentNav.route(url, wiki, context, toaster, s, scope) { replyTo -> commentTo = replyTo.takeIf { it > 0 }; commenting = true } },
@@ -184,16 +190,18 @@ fun PageScreen(id: Long, anchor: String) {
     }
 
     if (contents) Sheet({ contents = false }) {
+        SheetTitle(s["entities.pages_navigation"])
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
-            Text(s["entities.pages_navigation"], Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = bs.heading, fontSize = 16.sp)
+            // Pages rarely use h1; the top level present starts at the edge.
+            val top = headings.minOfOrNull { it.second } ?: 1
             headings.forEach { (hid, level, text) ->
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) {
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
                         contents = false
                         webView?.let { scrollTo(it, hid) }
-                    }.padding(start = (24 + (level - 1).coerceAtMost(4) * 14).dp, end = 24.dp, top = 10.dp, bottom = 10.dp),
+                    }.padding(start = (24 + (level - top).coerceIn(0, 3) * 14).dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
                 ) {
-                    Text(text, color = if (level <= 2) bs.heading else bs.text, fontSize = 15.sp)
+                    Text(text, color = if (level == top) bs.heading else bs.text, fontSize = 15.sp)
                 }
             }
         }
@@ -202,18 +210,20 @@ fun PageScreen(id: Long, anchor: String) {
     if (menu) Sheet({ menu = false }) {
         val p = page
         if (p != null) {
-            p.chapterId?.let { cid -> SheetRow(R.drawable.bs_chapter, s["entities.chapter"], iconColor = bs.chapter) { menu = false; nav.go(ChapterRoute(cid)) } }
-            SheetRow(R.drawable.bs_book, s["entities.books_navigation"], iconColor = bs.book) { menu = false; nav.go(BookRoute(p.bookId)) }
+            // Like BookStack's breadcrumb: the chapter and book by name.
+            p.chapterId?.let { cid -> names?.second?.let { SheetRow(R.drawable.bs_chapter, it, iconColor = bs.chapter) { menu = false; nav.go(ChapterRoute(cid)) } } }
+            names?.first?.let { SheetRow(R.drawable.bs_book, it, iconColor = bs.book) { menu = false; nav.go(BookRoute(p.bookId)) } }
+            if (narrow && headings.isNotEmpty()) SheetRow(R.drawable.bs_contents, s["entities.pages_navigation"]) { menu = false; contents = true }
             SheetRow(R.drawable.bs_folder, s["entities.pages_move"]) { menu = false; moving = true }
             if (p.id > 0) {
                 SheetRow(R.drawable.bs_attach, s["entities.attachments_upload"]) { menu = false; pickFile.launch(arrayOf("*/*")) }
-                SheetRow(R.drawable.bs_link, s["entities.attachments_link"]) { menu = false; linking = true }
+                SheetRow(R.drawable.bs_ed_link, s["entities.attachments_link"]) { menu = false; linking = true }
                 SheetRow(R.drawable.bs_download, s["entities.export"]) { menu = false; exporting = true }
-                SheetRow(R.drawable.bs_export, s["app.share_link"]) {
+                SheetRow(R.drawable.bs_link, s["app.share_link"]) {
                     menu = false
                     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${account.baseUrl}/link/${p.id}"), null))
                 }
-                SheetRow(R.drawable.bs_link, s["app.open_in_browser"]) { menu = false; openExternal(context, "${account.baseUrl}/link/${p.id}") }
+                SheetRow(R.drawable.bs_export, s["app.open_in_browser"]) { menu = false; openExternal(context, "${account.baseUrl}/link/${p.id}") }
             }
             SheetRow(R.drawable.bs_delete, s["entities.pages_delete"], color = bs.negative) { menu = false; confirmDelete = true }
         }
@@ -228,8 +238,9 @@ fun PageScreen(id: Long, anchor: String) {
     if (moving) page?.let { p -> MoveSheet(p.bookId, p.chapterId, onDismiss = { moving = false }) { book, chapter -> scope.launch { wiki.movePage(p.id, book, chapter) } } }
 
     if (exporting) Sheet({ exporting = false }) {
+        SheetTitle(s["entities.export"])
         listOf("pdf" to s["entities.export_pdf"], "markdown" to s["entities.export_md"], "plaintext" to s["entities.export_text"], "html" to s["entities.export_html"]).forEach { (format, label) ->
-            SheetRow(R.drawable.bs_export, label) {
+            SheetRow(R.drawable.bs_file, label) {
                 exporting = false
                 page?.let { p -> scope.launch { exportPage(context, wiki, p.id, p.slug.ifBlank { "page" }, format, toaster, s) } }
             }
@@ -459,6 +470,6 @@ private fun AttachLinkDialog(onDismiss: () -> Unit, onAdd: (String, String) -> U
         onDismiss()
     }) {
         Field(name, { name = it }, s["common.name"], Modifier.padding(top = 12.dp))
-        Field(url, { url = it }, s["app.link_url"], Modifier.padding(top = 12.dp), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, autoCorrectEnabled = false))
+        Field(url, { url = it }, s["editor.url"], Modifier.padding(top = 12.dp), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, autoCorrectEnabled = false))
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,11 +38,11 @@ fun Modifier.cardItem(index: Int, count: Int): Modifier {
 }
 
 @Composable
-fun CardRow(index: Int, count: Int, content: @Composable () -> Unit) {
+fun CardRow(index: Int, count: Int, dividerStart: Dp = 52.dp, content: @Composable () -> Unit) {
     val bs = LocalBs.current
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.cardItem(index, count).background(bs.card)) {
-            if (index > 0) HorizontalDivider(Modifier.padding(start = 52.dp), color = bs.border.copy(alpha = .6f))
+            if (index > 0) HorizontalDivider(Modifier.padding(start = dividerStart), color = bs.border.copy(alpha = .6f))
             content()
         }
     }

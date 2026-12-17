@@ -54,7 +54,8 @@ fun HomeScreen() {
                     }
                 }
                 item { SectionTitle(s["entities.books"]) }
-                if (books.isEmpty()) item { EmptyText(s["entities.books_empty"]) }
+                // Nothing stored yet and the first sync failed: that is not an empty wiki.
+                if (books.isEmpty()) item { EmptyText(if (hasData == false) s["app.needs_connection"] else s["entities.books_empty"]) }
                 itemsIndexed(books, key = { _, it -> "b" + it.id }) { i, b ->
                     CardRow(i, books.size) { EntityRow("book", b.name, b.description) { nav.go(BookRoute(b.id)) } }
                 }

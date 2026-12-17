@@ -25,6 +25,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -139,7 +143,10 @@ fun BookScreen(id: Long) {
     val scope = rememberCoroutineScope()
     val book = rememberWiki(id) { book(current(id)) }
     val contents = rememberWiki(id) { bookContents(current(id)) }
-    val open = remember { mutableStateMapOf<Long, Boolean>() }
+    // Survives going into a chapter and back.
+    val openIds = rememberSaveable { mutableStateOf(longArrayOf()) }
+    val open = remember { mutableStateMapOf<Long, Boolean>().apply { openIds.value.forEach { put(it, true) } } }
+    androidx.compose.runtime.SideEffect { openIds.value = open.filterValues { it }.keys.toLongArray() }
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(id) { nav.wiki.refreshBook(nav.wiki.current(id)) }
@@ -188,12 +195,17 @@ private fun LazyListScope.bookContents(list: List<BookItemNode>, open: SnapshotS
                     EntityRow("chapter", node.chapter.name, node.chapter.description) { nav.go(ChapterRoute(node.chapter.id)) }
                     if (node.pages.isNotEmpty()) {
                         val expanded = open[node.chapter.id] == true
+                        val toggle = { open[node.chapter.id] = !expanded }
                         Row(
                             Modifier
-                                .padding(start = 52.dp, bottom = 8.dp)
-                                .heightIn(min = 40.dp)
+                                .padding(start = 44.dp, bottom = 4.dp)
+                                .offset(y = (-6).dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .clickable(role = Role.Button) { open[node.chapter.id] = !expanded }
+                                .clickable(role = Role.Button, onClick = toggle)
+                                .semantics {
+                                    if (expanded) collapse { toggle(); true } else expand { toggle(); true }
+                                }
                                 .padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

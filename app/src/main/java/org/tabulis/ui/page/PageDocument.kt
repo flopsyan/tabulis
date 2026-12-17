@@ -37,7 +37,7 @@ object PageDocument {
         val vars = ":root{--color-primary:${hex(palette.primary)};--color-link:${hex(palette.link)};--color-page:${hex(palette.page)};" +
             "--color-chapter:${hex(palette.chapter)};--color-book:${hex(palette.book)};--color-bookshelf:${hex(palette.shelf)};--tb-on-primary:${hex(onPrimary)}}"
         val b = StringBuilder()
-        b.append("<!DOCTYPE html><html class=\"").append(if (dark) "dark-mode" else "").append("\" dir=\"").append(if (s.rtl) "rtl" else "ltr").append("\" lang=\"").append(s.code.replace('_', '-')).append("\"><head>")
+        b.append("<!DOCTYPE html><html class=\"").append(if (dark) "dark-mode" else "").append("\" dir=\"").append(if (s.rtl) "rtl" else "ltr").append("\"><head>")
         b.append("<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
         b.append("<style>").append(css(context)).append(vars).append("</style></head><body>")
 
@@ -118,7 +118,7 @@ object PageDocument {
         b.append("<div class=\"tb-comment").append(if (depth > 0) " tb-reply" else "").append("\"><div class=\"tb-comment-head\"><strong>")
             .append(esc(c.createdBy.userName() ?: s["common.deleted_user"])).append("</strong> ").append(esc(date(c.createdAt, s).orEmpty())).append("</div>")
         b.append("<div dir=\"auto\">").append(Html.forReader(c.html)).append("</div>")
-        b.append("<a class=\"tb-small-link\" href=\"tabulis://reply/").append(c.localId).append("\">").append(esc(s["common.reply"])).append("</a>")
+        b.append("<a class=\"tb-small-link\" href=\"tabulis://reply/").append(c.localId).append("\" aria-label=\"").append(esc(s["common.reply"] + ": " + (c.createdBy.userName() ?: ""))).append("\">").append(esc(s["common.reply"])).append("</a>")
         b.append("</div>")
         for (child in node.children) comment(b, child, s, depth + 1)
     }

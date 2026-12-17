@@ -11,6 +11,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -149,21 +151,23 @@ private fun Toolbar(state: WysiwygState, onImage: () -> Unit, onLink: () -> Unit
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Tool(R.drawable.bs_ed_undo, s["editor.undo"], enabled = "undo:true" in a) { state.run("tb.undo()") }
             Tool(R.drawable.bs_ed_redo, s["editor.redo"], enabled = "redo:true" in a) { state.run("tb.redo()") }
-            Tool(R.drawable.bs_ed_bold, s["editor.bold"], on = "bold" in a) { state.run("tb.exec('bold')") }
-            Tool(R.drawable.bs_ed_italic, s["editor.italic"], on = "italic" in a) { state.run("tb.exec('italic')") }
-            TextTool(heading?.uppercase() ?: "H", s["editor.header_large"], on = heading != null) { state.run("tb.heading()") }
-            Tool(R.drawable.bs_ed_list_bullet, s["editor.list_bullet"], on = "insertUnorderedList" in a) { state.run("tb.exec('insertUnorderedList')") }
-            Tool(R.drawable.bs_ed_list_numbered, s["editor.list_numbered"], on = "insertOrderedList" in a) { state.run("tb.exec('insertOrderedList')") }
-            Tool(R.drawable.bs_ed_link, s["editor.insert_link"], on = "link" in a) {
+            Tool(R.drawable.bs_ed_bold, s["editor.bold"], on = "bold" in a, toggle = true) { state.run("tb.exec('bold')") }
+            Tool(R.drawable.bs_ed_italic, s["editor.italic"], on = "italic" in a, toggle = true) { state.run("tb.exec('italic')") }
+            // Says what the next tap makes: paragraph, h2, h3, h4, back to paragraph.
+            val nextHeading = when (heading) { null -> "editor.header_large"; "h2" -> "editor.header_medium"; "h3" -> "editor.header_small"; else -> "editor.paragraph" }
+            TextTool(heading?.uppercase() ?: "H", s[nextHeading], on = heading != null) { state.run("tb.heading()") }
+            Tool(R.drawable.bs_ed_list_bullet, s["editor.list_bullet"], on = "insertUnorderedList" in a, toggle = true) { state.run("tb.exec('insertUnorderedList')") }
+            Tool(R.drawable.bs_ed_list_numbered, s["editor.list_numbered"], on = "insertOrderedList" in a, toggle = true) { state.run("tb.exec('insertOrderedList')") }
+            Tool(R.drawable.bs_ed_link, if ("link" in a) s["editor.remove_link"] else s["editor.insert_link"], on = "link" in a) {
                 if ("link" in a) state.run("tb.unlink()") else onLink()
             }
             Tool(R.drawable.bs_page, s["editor.link_selector"]) { onLinkPage() }
             Tool(R.drawable.bs_ed_image, s["editor.insert_image"]) { onImage() }
-            Tool(R.drawable.bs_info, s["editor.callouts"], on = "callout" in a) { state.run("tb.callout()") }
-            Tool(R.drawable.bs_ed_code, s["editor.inline_code"], on = "code" in a) { state.run("tb.code()") }
-            Tool(R.drawable.bs_ed_code_block, s["editor.insert_code_block"], on = "block:pre" in a) { state.run("tb.codeBlock()") }
-            Tool(R.drawable.bs_ed_underlined, s["editor.underline"], on = "underline" in a) { state.run("tb.exec('underline')") }
-            Tool(R.drawable.bs_ed_strikethrough, s["editor.strikethrough"], on = "strikeThrough" in a) { state.run("tb.exec('strikeThrough')") }
+            Tool(R.drawable.bs_info, s["editor.callouts"], on = "callout" in a, toggle = true) { state.run("tb.callout()") }
+            Tool(R.drawable.bs_ed_code, s["editor.inline_code"], on = "code" in a, toggle = true) { state.run("tb.code()") }
+            Tool(R.drawable.bs_ed_code_block, s["editor.insert_code_block"], on = "block:pre" in a, toggle = true) { state.run("tb.codeBlock()") }
+            Tool(R.drawable.bs_ed_underlined, s["editor.underline"], on = "underline" in a, toggle = true) { state.run("tb.exec('underline')") }
+            Tool(R.drawable.bs_ed_strikethrough, s["editor.strikethrough"], on = "strikeThrough" in a, toggle = true) { state.run("tb.exec('strikeThrough')") }
             Tool(R.drawable.bs_ed_table, s["editor.table"]) { state.run("tb.table(${js(s["common.name"])}, ${js(s["common.description"])})") }
             Tool(R.drawable.bs_ed_details, s["editor.insert_collapsible"]) { state.run("tb.details(${js(s["common.details"])})") }
             Tool(R.drawable.bs_ed_horizontal_rule, s["editor.insert_horizontal_line"]) { state.run("tb.hr()") }
@@ -175,20 +179,21 @@ private fun Toolbar(state: WysiwygState, onImage: () -> Unit, onLink: () -> Unit
 private fun js(s: String) = AppJson.encodeToString(String.serializer(), s)
 
 @Composable
-private fun Tool(icon: Int, label: String, on: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+private fun Tool(icon: Int, label: String, on: Boolean = false, enabled: Boolean = true, toggle: Boolean = false, onClick: () -> Unit) {
     val bs = LocalBs.current
+    // Formats are on/off states TalkBack should announce; the rest are plain actions.
+    val action = if (toggle) Modifier.toggleable(value = on, enabled = enabled, role = Role.Checkbox) { onClick() }
+    else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     Box(
         Modifier
-            .padding(2.dp)
-            .width(44.dp)
-            .heightIn(min = 44.dp)
+            .width(48.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(4.dp))
-            .background(if (on) bs.primary.copy(alpha = .15f) else Color.Transparent)
-            .semantics { selected = on }
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
+            .background(if (on) bs.accent.copy(alpha = .15f) else Color.Transparent)
+            .then(action),
         contentAlignment = Alignment.Center,
     ) {
-        BsIcon(icon, if (!enabled) bs.muted.copy(alpha = .4f) else if (on) (if (bs.dark) bs.link else bs.primary) else bs.text, size = 22.dp, label = label)
+        BsIcon(icon, if (!enabled) bs.muted.copy(alpha = .4f) else if (on) bs.accent else bs.text, size = 22.dp, label = label)
     }
 }
 
@@ -197,14 +202,14 @@ private fun TextTool(text: String, label: String, on: Boolean, onClick: () -> Un
     val bs = LocalBs.current
     Box(
         Modifier
-            .padding(2.dp)
-            .width(44.dp)
-            .heightIn(min = 44.dp)
+            .width(48.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(4.dp))
-            .background(if (on) bs.primary.copy(alpha = .15f) else Color.Transparent)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+            .background(if (on) bs.accent.copy(alpha = .15f) else Color.Transparent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (on) (if (bs.dark) bs.link else bs.primary) else bs.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = if (on) bs.accent else bs.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
 }

@@ -34,6 +34,9 @@ data class BsColors(
     val inputBorder: Color,
     val primary: Color,
     val onPrimary: Color,
+    /** The primary colour where it sits on a card or the ground: links, rings, checks, focus. */
+    val accent: Color,
+    val onAccent: Color,
     val link: Color,
     val shelf: Color,
     val book: Color,
@@ -56,20 +59,26 @@ data class BsColors(
         fun from(server: ServerColors, dark: Boolean): BsColors {
             val p: Palette = if (dark) server.dark else server.light
             val primary = Color(p.primary)
+            val card = if (dark) Color(0xFF222222) else Color.White
+            val heading = if (dark) Color(0xFFBBBBBB) else Color(0xFF222222)
+            val accent = readable(if (dark) Color(p.link) else primary, card, heading)
             return BsColors(
                 dark = dark,
                 bg = if (dark) Color(0xFF111111) else Color(0xFFF2F2F2),
                 card = if (dark) Color(0xFF222222) else Color.White,
                 text = if (dark) Color(0xFFAAAAAA) else Color(0xFF444444),
                 heading = if (dark) Color(0xFFBBBBBB) else Color(0xFF222222),
-                muted = if (dark) Color(0xFF888888) else Color(0xFF575757),
+                muted = if (dark) Color(0xFF909090) else Color(0xFF575757),
                 border = if (dark) Color(0xFF555555) else Color(0xFFDDDDDD),
                 hover = if (dark) Color(0xFF2D2D2D) else Color(0xFFF2F2F2),
                 input = if (dark) Color(0xFF333333) else Color.White,
-                inputBorder = if (dark) Color(0xFF111111) else Color(0xFFD4D4D4),
+                // BookStack's #d4d4d4 and #111 fall under 3:1 against the field; these keep the edge visible.
+                inputBorder = if (dark) Color(0xFF777777) else Color(0xFF949494),
                 primary = primary,
-                // BookStack writes white on the header whatever the admin picks; a pale colour gets dark text here.
-                onPrimary = if (primary.luminance() > 0.55f) Color(0xFF222222) else Color.White,
+                // BookStack writes white on the header whatever the admin picks; here the better of white and #222.
+                onPrimary = onColor(primary),
+                accent = accent,
+                onAccent = onColor(accent),
                 link = Color(p.link),
                 shelf = Color(p.shelf),
                 book = Color(p.book),
@@ -82,6 +91,22 @@ data class BsColors(
             )
         }
     }
+}
+
+fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance() + 0.05f
+    val lb = b.luminance() + 0.05f
+    return if (la > lb) la / lb else lb / la
+}
+
+private fun onColor(c: Color): Color = if (contrast(c, Color.White) >= contrast(c, Color(0xFF222222))) Color.White else Color(0xFF222222)
+
+/** A server colour that must be seen on [ground]: moved towards [toward] until it reaches 3:1. */
+private fun readable(c: Color, ground: Color, toward: Color): Color {
+    var x = c
+    var i = 0
+    while (contrast(x, ground) < 3f && i++ < 10) x = androidx.compose.ui.graphics.lerp(x, toward, 0.2f)
+    return x
 }
 
 val LocalBs = staticCompositionLocalOf { BsColors.from(ServerColors(), false) }

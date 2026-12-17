@@ -2,6 +2,9 @@ package org.tabulis.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,7 +139,7 @@ private fun WikiShell(account: Account, wiki: Wiki, s: Strings) {
         wiki.events.collect { e ->
             when (e) {
                 is WikiEvent.ConflictCopy -> toaster.show(s.f("app.conflict_saved_copy", "name" to e.name))
-                is WikiEvent.Rejected -> toaster.show(s.f("app.change_rejected", "message" to e.message.ifBlank { "?" }), error = true)
+                is WikiEvent.Rejected -> toaster.show(if (e.name.isBlank()) s["errors.error_occurred"] else s.f("app.change_rejected", "message" to e.name), error = true)
             }
         }
     }
@@ -218,10 +221,10 @@ private fun Drawer(account: Account, nav: NavHostController, close: () -> Unit) 
                 app.wiki(account)?.requestSync()
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = bs.border)
-            Text(s["app.servers"], Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = bs.muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(s["app.servers"], Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }, color = bs.muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             accounts.forEach { a ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) {
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(a.id == account.id, role = Role.RadioButton) {
                         close()
                         app.accounts.select(a.id)
                     }.padding(horizontal = 20.dp),
@@ -233,7 +236,7 @@ private fun Drawer(account: Account, nav: NavHostController, close: () -> Unit) 
                         Text(a.name.ifBlank { "BookStack" }, color = bs.heading, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(serverLabel(a, accounts), color = bs.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (a.id == account.id) BsIcon(R.drawable.bs_check, bs.primary, size = 20.dp, label = s["app.current_server"])
+                    if (a.id == account.id) BsIcon(R.drawable.bs_check, bs.accent, size = 20.dp, label = s["app.current_server"])
                 }
             }
             DrawerRow(R.drawable.bs_add_circle, s["app.add_server"]) { go(AddServerRoute()) }

@@ -24,8 +24,8 @@ sealed interface WikiEvent {
     /** Both sides changed the same lines; the phone's version became a new page with [name]. */
     data class ConflictCopy(val name: String) : WikiEvent
 
-    /** The server refused a change; it was dropped. */
-    data class Rejected(val message: String) : WikiEvent
+    /** The server refused the change to [name]; it was dropped. */
+    data class Rejected(val name: String) : WikiEvent
 }
 
 data class SyncStatus(
@@ -37,6 +37,8 @@ data class SyncStatus(
     val authProblem: String? = null,
     val lastSync: Long = 0,
     val pending: Int = 0,
+    /** The server answered, but with an error (not a lost connection). */
+    val error: Boolean = false,
 )
 
 /**
@@ -209,7 +211,7 @@ class Wiki(
                 if (ok) {
                     val now = System.currentTimeMillis()
                     db.setMeta("last_sync", now.toString())
-                    _status.update { it.copy(offline = false, authProblem = null, lastSync = now) }
+                    _status.update { it.copy(offline = false, error = false, authProblem = null, lastSync = now) }
                 }
             } while (syncAgain && ok)
         } finally {
@@ -222,10 +224,10 @@ class Wiki(
     private fun fail(e: ApiException): Boolean {
         if ((e is ApiException.Offline || e is ApiException.RateLimited) && queued().isNotEmpty()) SyncWorker.scheduleRetry(context)
         when (e) {
-            is ApiException.Offline, is ApiException.RateLimited -> _status.update { it.copy(offline = e is ApiException.Offline) }
+            is ApiException.Offline, is ApiException.RateLimited -> _status.update { it.copy(offline = e is ApiException.Offline, error = false) }
             is ApiException.Unauthorized -> _status.update { it.copy(authProblem = "unauthorized") }
             is ApiException.NoApiPermission -> _status.update { it.copy(authProblem = "no_api_permission") }
-            else -> _status.update { it.copy(offline = true) }
+            else -> _status.update { it.copy(error = true, offline = false) }
         }
         return false
     }
@@ -437,11 +439,29 @@ class Wiki(
                     sending = -1
                     clearLocalFlags()
                 }
-                _events.tryEmit(WikiEvent.Rejected(e.message.orEmpty()))
+                _events.tryEmit(WikiEvent.Rejected(nameOf(q.op)))
                 changed()
             }
         }
     }
+
+    /** What a change was about, for the message when the server refuses it. */
+    private fun nameOf(op: Op): String = when (op) {
+        is Op.CreatePage -> op.name
+        is Op.UpdatePage -> op.name ?: page(op.id)?.name
+        is Op.MovePage -> page(op.id)?.name
+        is Op.DeletePage -> null
+        is Op.CreateChapter -> op.name
+        is Op.UpdateChapter -> op.name
+        is Op.DeleteChapter -> null
+        is Op.CreateBook -> op.name
+        is Op.UpdateBook -> op.name
+        is Op.DeleteBook -> null
+        is Op.CreateShelf -> op.name
+        is Op.UpdateShelf -> op.name
+        is Op.DeleteShelf -> null
+        is Op.AddComment -> page(op.pageId)?.name
+    }.orEmpty()
 
     /** A page keeps its local flag only while an op for it still waits. */
     private fun clearLocalFlags() {

@@ -11,6 +11,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -218,7 +222,7 @@ fun EditorScreen(route: EditorRoute) {
             BasicTextField(
                 state = title,
                 textStyle = TextStyle(color = bs.heading, fontSize = 22.sp),
-                cursorBrush = SolidColor(bs.primary),
+                cursorBrush = SolidColor(bs.accent),
                 lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
@@ -238,7 +242,7 @@ fun EditorScreen(route: EditorRoute) {
                 else BasicTextField(
                     state = content,
                     textStyle = TextStyle(color = bs.heading, fontSize = 15.sp, fontFamily = FontFamily.Monospace, lineHeight = 22.sp),
-                    cursorBrush = SolidColor(bs.primary),
+                    cursorBrush = SolidColor(bs.accent),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
                     scrollState = rememberScrollState(),
@@ -262,7 +266,7 @@ fun EditorScreen(route: EditorRoute) {
     }
 
     if (confirmDiscard) ConfirmDialog(
-        s["app.discard_changes"], s["entities.pages_edit_discard_draft"], text = s["app.discard_changes_text"],
+        s["app.discard_changes"], s["app.discard"], text = s["app.discard_changes_text"],
         onConfirm = {
             closing = true
             scope.launch {
@@ -294,17 +298,17 @@ fun TextFieldState.apply(op: (MdEdit.Edit, String) -> MdEdit.Edit, arg: String) 
 @Composable
 private fun Tabs(preview: Boolean, editor: String, previewLabel: String, onChange: (Boolean) -> Unit) {
     val bs = LocalBs.current
-    Row(Modifier.fillMaxWidth().background(bs.card)) {
+    Row(Modifier.fillMaxWidth().background(bs.card).selectableGroup()) {
         listOf(false to editor, true to previewLabel).forEach { (value, label) ->
             val on = value == preview
             Column(
-                Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Tab) { onChange(value) },
+                Modifier.weight(1f).heightIn(min = 48.dp).selectable(on, role = Role.Tab) { onChange(value) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(label, color = if (on) bs.primary.takeIf { !bs.dark } ?: bs.link else bs.muted, fontSize = 14.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
+                Text(label, color = if (on) bs.accent else bs.muted, fontSize = 14.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                 Spacer(Modifier.height(6.dp))
-                Box(Modifier.width(48.dp).height(2.dp).background(if (on) (if (bs.dark) bs.link else bs.primary) else bs.card))
+                Box(Modifier.width(48.dp).height(2.dp).background(if (on) bs.accent else bs.card))
             }
         }
     }
@@ -324,7 +328,7 @@ private fun MarkdownToolbar(content: TextFieldState, onImage: () -> Unit, onLink
             IconBtn(R.drawable.bs_ed_redo, s["editor.redo"], tint, enabled = content.undoState.canRedo) { content.undoState.redo() }
             IconBtn(R.drawable.bs_ed_bold, s["editor.bold"], tint) { content.apply { MdEdit.wrap(it, "**", "**", s["editor.bold"]) } }
             IconBtn(R.drawable.bs_ed_italic, s["editor.italic"], tint) { content.apply { MdEdit.wrap(it, "*", "*", s["editor.italic"]) } }
-            HeadingButton(tint) { content.apply(MdEdit::cycleHeading) }
+            HeadingButton(tint, nextHeadingLabel(content.text.toString(), content.selection.min)) { content.apply(MdEdit::cycleHeading) }
             IconBtn(R.drawable.bs_ed_list_bullet, s["editor.list_bullet"], tint) { content.apply(MdEdit::linePrefix, "- ") }
             IconBtn(R.drawable.bs_ed_list_numbered, s["editor.list_numbered"], tint) { content.apply(MdEdit::linePrefix, "1. ") }
             IconBtn(R.drawable.bs_ed_list_check, s["editor.list_task"], tint) { content.apply(MdEdit::linePrefix, "- [ ] ") }
@@ -342,13 +346,26 @@ private fun MarkdownToolbar(content: TextFieldState, onImage: () -> Unit, onLink
 }
 
 @Composable
-private fun HeadingButton(tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+private fun HeadingButton(tint: androidx.compose.ui.graphics.Color, labelKey: String, onClick: () -> Unit) {
     val s = LocalStrings.current
+    // The button cycles paragraph, large, medium, small header; TalkBack hears what the next tap makes.
     Box(
-        Modifier.heightIn(min = 48.dp).width(48.dp).clickable(role = Role.Button, onClickLabel = s["editor.header_large"], onClick = onClick),
+        Modifier.heightIn(min = 48.dp).width(48.dp).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = s[labelKey] },
         contentAlignment = Alignment.Center,
     ) {
         Text("H", color = tint, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** The label for what the heading button turns the caret's line into next. */
+private fun nextHeadingLabel(text: String, caret: Int): String {
+    val start = if (caret <= 0) 0 else text.lastIndexOf('\n', caret - 1) + 1
+    val level = Regex("^(#{1,6}) ").find(text.substring(start.coerceAtMost(text.length)))?.groupValues?.get(1)?.length ?: 0
+    return when (level) {
+        0 -> "editor.header_large"
+        2 -> "editor.header_medium"
+        3 -> "editor.header_small"
+        else -> "editor.paragraph"
     }
 }
 

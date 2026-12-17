@@ -106,8 +106,8 @@ fun TagSheet(tags: SnapshotStateList<TagDto>, onDismiss: () -> Unit) {
         tags.removeAll { it.name.isBlank() && it.value.isBlank() }
         onDismiss()
     }) {
-        Text(s["entities.tags"], Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = bs.heading, fontSize = 16.sp)
-        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        org.tabulis.ui.components.SheetTitle(s["entities.tags"])
+        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tags.forEachIndexed { i, tag ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Field(tag.name, { tags[i] = tag.copy(name = it) }, "", Modifier.weight(1f), placeholder = s["entities.tag_name"], keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
@@ -116,15 +116,15 @@ fun TagSheet(tags: SnapshotStateList<TagDto>, onDismiss: () -> Unit) {
                 }
             }
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { tags.add(TagDto()) }.padding(horizontal = 4.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { tags.add(TagDto()) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                BsIcon(R.drawable.bs_add, if (bs.dark) bs.link else bs.primary)
-                Text(s["entities.tags_add"], color = if (bs.dark) bs.link else bs.primary, fontSize = 15.sp)
+                BsIcon(R.drawable.bs_add, bs.accent)
+                Text(s["entities.tags_add"], color = bs.accent, fontSize = 15.sp)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.End) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), horizontalArrangement = Arrangement.End) {
             PrimaryButton(s["common.close"]) {
                 tags.removeAll { it.name.isBlank() && it.value.isBlank() }
                 onDismiss()
@@ -148,9 +148,10 @@ fun PageLinkSheet(onDismiss: () -> Unit, onPick: (String, String) -> Unit) {
         }
     }
     Sheet(onDismiss) {
-        Text(s["editor.link_selector"], Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = bs.heading, fontSize = 16.sp)
-        Field(query, { query = it }, "", Modifier.padding(horizontal = 16.dp), placeholder = s["common.search"])
+        org.tabulis.ui.components.SheetTitle(s["editor.link_selector"])
+        Field(query, { query = it }, "", Modifier.padding(horizontal = 24.dp), placeholder = s["common.search"])
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
+            if (pages.none { it.id > 0 } && query.isNotBlank()) Text(s["entities.search_no_pages"], Modifier.padding(horizontal = 24.dp, vertical = 12.dp), color = bs.muted, fontSize = 15.sp)
             pages.filter { it.id > 0 }.forEach { p ->
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
@@ -160,7 +161,7 @@ fun PageLinkSheet(onDismiss: () -> Unit, onPick: (String, String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    BsIcon(R.drawable.bs_page, bs.page, size = 20.dp)
+                    BsIcon(R.drawable.bs_page, bs.page, size = 20.dp, label = s["entities.page"])
                     Text(p.name, color = bs.page, fontSize = 15.sp)
                 }
             }
@@ -181,7 +182,7 @@ fun LinkDialog(onDismiss: () -> Unit, onInsert: (String, String) -> Unit) {
             onDismiss()
         },
     ) {
-        Field(url, { url = it }, s["app.link_url"], Modifier.padding(top = 12.dp), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, autoCorrectEnabled = false))
-        Field(text, { text = it }, s["app.link_text"], Modifier.padding(top = 12.dp))
+        Field(url, { url = it }, s["editor.url"], Modifier.padding(top = 12.dp), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, autoCorrectEnabled = false))
+        Field(text, { text = it }, s["editor.text_to_display"], Modifier.padding(top = 12.dp))
     }
 }

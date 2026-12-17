@@ -93,7 +93,7 @@ fun Screen(
                         .shadow(4.dp, RoundedCornerShape(28.dp))
                         .clip(RoundedCornerShape(28.dp))
                         .background(bs.primary)
-                        .clickable(role = Role.Button, onClickLabel = fab.first, onClick = fab.second),
+                        .clickable(role = Role.Button, onClick = fab.second),
                     contentAlignment = Alignment.Center,
                 ) {
                     BsIcon(R.drawable.bs_add, bs.onPrimary, size = 26.dp, label = fab.first)
@@ -113,6 +113,7 @@ fun StatusBanner() {
         status.authProblem != null -> Banner(s["app.token_rejected"], error = true, action = s["app.change_token"], onAction = nav.reauth)
         status.offline && status.pending > 0 -> Banner(s.count("app.offline_pending", status.pending), action = s["app.retry"]) { nav.wiki.requestSync() }
         status.offline -> Banner(s["app.offline"], action = s["app.retry"]) { nav.wiki.requestSync() }
-        status.running && status.total > 0 -> Banner(s.f("app.syncing_pages", "done" to status.done, "total" to status.total))
+        status.error -> Banner(s["errors.error_occurred"], action = s["app.retry"]) { nav.wiki.requestSync() }
+        status.running && status.total > 0 -> Banner(s.f("app.syncing_pages", "done" to status.done, "total" to status.total), announce = false)
     }
 }

@@ -1,6 +1,7 @@
 package org.tabulis.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,11 +70,11 @@ fun SettingsScreen() {
     Screen(title = s["app.settings"]) {
         LazyColumn {
             item { SectionTitle(s["app.appearance"]) }
-            item { CardRow(0, 2) { ValueRow(s["app.theme"], themes.first { it.first == theme }.second) { pick = "theme" } } }
-            item { CardRow(1, 2) { ValueRow(s["settings.users_preferred_language"], languages.firstOrNull { it.first == language }?.second ?: language) { pick = "language" } } }
+            item { CardRow(0, 2, 16.dp) { ValueRow(s["app.theme"], themes.first { it.first == theme }.second) { pick = "theme" } } }
+            item { CardRow(1, 2, 16.dp) { ValueRow(s["settings.users_preferred_language"], languages.firstOrNull { it.first == language }?.second ?: language) { pick = "language" } } }
 
             item { SectionTitle(s["app.editing"]) }
-            item { CardRow(0, 1) { ValueRow(s["app.new_page_editor"], editors.first { it.first == newEditor }.second) { pick = "editor" } } }
+            item { CardRow(0, 1, 16.dp) { ValueRow(s["app.new_page_editor"], editors.first { it.first == newEditor }.second) { pick = "editor" } } }
 
             item { SectionTitle(s["app.offline_section"]) }
             item {
@@ -100,9 +101,9 @@ fun SettingsScreen() {
             }
 
             item { SectionTitle(s["app.about"]) }
-            item { CardRow(0, 3) { ValueRow("Tabulis", BuildConfig.VERSION_NAME) {} } }
-            item { CardRow(1, 3) { ValueRow(s["app.source_code"], "github.com/flopsyan/tabulis") { openExternal(context, "https://github.com/flopsyan/tabulis") } } }
-            item { CardRow(2, 3) { ValueRow(s["app.licenses"], "Apache-2.0, MIT") { licenses = true } } }
+            item { CardRow(0, 3, 16.dp) { ValueRow("Tabulis", BuildConfig.VERSION_NAME, null) } }
+            item { CardRow(1, 3, 16.dp) { ValueRow(s["app.source_code"], "github.com/flopsyan/tabulis") { openExternal(context, "https://github.com/flopsyan/tabulis") } } }
+            item { CardRow(2, 3, 16.dp) { ValueRow(s["app.licenses"], "Apache-2.0, MIT") { licenses = true } } }
             item { Spacer(Modifier.height(48.dp)) }
         }
     }
@@ -113,8 +114,12 @@ fun SettingsScreen() {
         "editor" -> ChoiceDialog(s["app.new_page_editor"], editors, newEditor, { app.settings.setNewPageEditor(it) }) { pick = null }
     }
     remove?.let { a ->
+        // Unsent changes go with the server's data; say so when there are any.
+        val pending = app.wiki(a)?.status?.value?.pending ?: 0
+        val name = a.name.ifBlank { a.baseUrl }
         ConfirmDialog(
-            s["app.remove_server"], s["common.remove"], text = s.f("app.remove_server_text", "name" to a.name.ifBlank { a.baseUrl }),
+            s["app.remove_server"], s["common.remove"],
+            text = if (pending > 0) s.count("app.remove_server_pending", pending, "name" to name) else s.f("app.remove_server_text", "name" to name),
             onConfirm = { app.removeAccount(a) },
             onDismiss = { remove = null },
         )
@@ -123,9 +128,12 @@ fun SettingsScreen() {
 }
 
 @Composable
-private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
+private fun ValueRow(label: String, value: String, onClick: (() -> Unit)?) {
     val bs = LocalBs.current
-    Column(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
         Text(label, color = bs.heading, fontSize = 15.sp)
         Text(value, color = bs.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -135,7 +143,7 @@ private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
 private fun SwitchRow(label: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val bs = LocalBs.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Switch) { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -144,8 +152,8 @@ private fun SwitchRow(label: String, hint: String, checked: Boolean, onChange: (
         }
         Spacer(Modifier.size(12.dp))
         Switch(
-            checked, onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = bs.primary, checkedThumbColor = bs.onPrimary, uncheckedTrackColor = bs.hover, uncheckedThumbColor = bs.muted, uncheckedBorderColor = bs.muted),
+            checked, null,
+            colors = SwitchDefaults.colors(checkedTrackColor = bs.accent, checkedThumbColor = bs.onAccent, uncheckedTrackColor = bs.hover, uncheckedThumbColor = bs.muted, uncheckedBorderColor = bs.muted),
         )
     }
 }

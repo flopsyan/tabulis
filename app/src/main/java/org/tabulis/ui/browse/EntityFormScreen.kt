@@ -163,10 +163,10 @@ fun Checkbox(checked: Boolean) {
         Modifier
             .size(20.dp)
             .clip(RoundedCornerShape(3.dp))
-            .background(if (checked) bs.primary else bs.input)
-            .border(2.dp, if (checked) bs.primary else bs.muted, RoundedCornerShape(3.dp)),
+            .background(if (checked) bs.accent else bs.input)
+            .border(2.dp, if (checked) bs.accent else bs.muted, RoundedCornerShape(3.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) BsIcon(R.drawable.bs_check, bs.onPrimary, size = 16.dp)
+        if (checked) BsIcon(R.drawable.bs_check, bs.onAccent, size = 16.dp)
     }
 }
