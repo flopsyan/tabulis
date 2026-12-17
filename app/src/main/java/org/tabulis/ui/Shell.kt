@@ -107,6 +107,7 @@ fun Root() {
         LocalLayoutDirection provides if (s.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         TabulisTheme(account?.colors ?: org.tabulis.data.ServerColors(), dark) {
+            SystemBars(dark)
             val current = account
             val wiki = current?.let { remember(it.id, it.baseUrl, it.tokenId) { app.wiki(it) } }
             when {
@@ -278,4 +279,18 @@ fun ServerLogo(account: Account, modifier: Modifier = Modifier, onHeader: Boolea
 fun serverLabel(account: Account, all: List<Account>): String {
     val host = account.baseUrl.removePrefix("https://").removePrefix("http://")
     return if (all.count { it.baseUrl == account.baseUrl } > 1) "$host, ${account.tokenId.take(10)}" else host
+}
+
+/** Status bar icons follow the header colour, navigation bar icons the app's ground. */
+@Composable
+private fun SystemBars(dark: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val lightHeader = LocalBs.current.onPrimary != androidx.compose.ui.graphics.Color.White
+    androidx.compose.runtime.SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = lightHeader
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
 }
