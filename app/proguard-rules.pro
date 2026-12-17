@@ -28,3 +28,8 @@
 
 # jsoup's optional re2j support is not shipped.
 -dontwarn com.google.re2j.**
+
+# The rich text editor calls these from JavaScript by name.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
