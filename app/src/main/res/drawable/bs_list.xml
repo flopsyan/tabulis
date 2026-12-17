@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From BookStack (MIT), resources/icons/bsicons/list.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-0" android:translateY="-0">
+        <path android:fillColor="#FF000000" android:pathData="M4 14h4v-4H4zm0 5h4v-4H4zM4 9h4V5H4zm5 5h12v-4H9zm0 5h12v-4H9zM9 5v4h12V5z" />
+    </group>
+</vector>

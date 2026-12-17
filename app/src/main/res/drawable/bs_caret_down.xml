@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From BookStack (MIT), resources/icons/bsicons/caret-down.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-0" android:translateY="-0">
+        <path android:fillColor="#FF000000" android:pathData="m7 10 5 5 5-5z" />
+    </group>
+</vector>

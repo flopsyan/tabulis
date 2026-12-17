@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From BookStack (MIT), resources/icons/bsicons/bookshelf.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-0" android:translateY="-0">
+        <path android:fillColor="#FF000000" android:pathData="M4 20.058h15.892V22H4z" />
+        <path android:fillColor="#FF000000" android:pathData="M6.658 3.643V18h-2.38V3.643zm4.668 0V18H8.947V3.643zm3.396.213 5.613 13.214-2.19.93-5.613-13.214z" />
+    </group>
+</vector>

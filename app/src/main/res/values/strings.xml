@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the launcher name; the UI text is in assets/lang (see i18n/Strings.kt). -->
+<resources>
+    <string name="app_name" translatable="false">Tabulis</string>
+</resources>

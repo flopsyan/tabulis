@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From BookStack (MIT), resources/icons/bsicons/chevron-left.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-0" android:translateY="-0">
+        <path android:fillColor="#FF000000" android:pathData="M14.59 6 16 7.41 11.42 12 16 16.59 14.59 18l-6-6z" />
+    </group>
+</vector>

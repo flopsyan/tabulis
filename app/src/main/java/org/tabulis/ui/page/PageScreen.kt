@@ -1,0 +1,368 @@
+package org.tabulis.ui.page
+
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import org.tabulis.R
+import org.tabulis.data.ApiException
+import org.tabulis.data.AttachmentItem
+import org.tabulis.data.Wiki
+import org.tabulis.i18n.LocalStrings
+import org.tabulis.i18n.Strings
+import org.tabulis.logic.Html
+import org.tabulis.ui.BookRoute
+import org.tabulis.ui.ChapterRoute
+import org.tabulis.ui.EditorRoute
+import org.tabulis.ui.LocalNav
+import org.tabulis.ui.Nav
+import org.tabulis.ui.PageRoute
+import org.tabulis.ui.Screen
+import org.tabulis.ui.SearchRoute
+import org.tabulis.ui.ShelfRoute
+import org.tabulis.ui.browse.Centered
+import org.tabulis.ui.components.BsDialog
+import org.tabulis.ui.components.ConfirmDialog
+import org.tabulis.ui.components.EmptyText
+import org.tabulis.ui.components.Field
+import org.tabulis.ui.components.IconBtn
+import org.tabulis.ui.components.LocalToaster
+import org.tabulis.ui.components.Sheet
+import org.tabulis.ui.components.SheetRow
+import org.tabulis.ui.components.Spinner
+import org.tabulis.ui.components.Toaster
+import org.tabulis.ui.rememberWiki
+import org.tabulis.ui.theme.LocalBs
+import java.io.File
+import java.io.FileInputStream
+
+@Composable
+fun PageScreen(id: Long, anchor: String) {
+    val nav = LocalNav.current
+    val s = LocalStrings.current
+    val bs = LocalBs.current
+    val toaster = LocalToaster.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val wiki = nav.wiki
+    val page = rememberWiki(id) { page(current(id)) }
+    val where = rememberWiki(id) { page(current(id))?.let { p -> listOfNotNull(bookName(p.bookId), p.chapterId?.let(::chapterName)).joinToString(" / ") } }
+    val neighbours = rememberWiki(id) { neighbours(current(id)) }
+    val status by wiki.status.collectAsStateWithLifecycle()
+    var attachments by remember { mutableStateOf<List<AttachmentItem>>(emptyList()) }
+    var missing by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var contents by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    var commentTo by remember { mutableStateOf<Long?>(null) }
+    var commenting by remember { mutableStateOf(false) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var scrollY by rememberSaveable(id) { mutableStateOf(0) }
+
+    LaunchedEffect(id) {
+        val real = wiki.current(id)
+        if (!wiki.ensurePage(real)) missing = wiki.page(real) == null
+        else if (wiki.page(real)?.local == false) wiki.refreshPage(real)
+        attachments = withContext(Dispatchers.IO) { runCatching { if (real > 0) wiki.api.attachments(real).sortedBy { it.order } else emptyList() }.getOrDefault(emptyList()) }
+    }
+
+    val dark = bs.dark
+    val account = wiki.account
+    val palette = if (dark) account.colors.dark else account.colors.light
+    val headings = remember(page?.html) { page?.html?.let(Html::headings).orEmpty() }
+    val fontScale = LocalConfiguration.current.fontScale
+    val currentNav by rememberUpdatedState(nav)
+
+    Screen(
+        title = page?.name ?: s["entities.page"],
+        subtitle = where,
+        actions = {
+            if (headings.isNotEmpty()) IconBtn(R.drawable.bs_contents, s["entities.pages_navigation"], bs.onPrimary) { contents = true }
+            if (page?.hasContent == true) IconBtn(R.drawable.bs_edit, s["common.edit"], bs.onPrimary) {
+                nav.go(EditorRoute(pageId = page.id, wysiwyg = !page.isMarkdown))
+            }
+            IconBtn(R.drawable.bs_more, s["common.more"], bs.onPrimary) { menu = true }
+        },
+    ) {
+        val p = page
+        when {
+            p == null && missing -> EmptyText(s["errors.page_not_found"])
+            p == null || !p.hasContent -> Centered {
+                if (status.offline) EmptyText(s["app.page_not_offline"]) else Spinner()
+            }
+            else -> {
+                val html = remember(p, attachments, neighbours, dark, s, palette) {
+                    PageDocument.build(context, p, palette, bs.onPrimary.toArgb().toLong() and 0xFFFFFFFFL, dark, s, attachments, neighbours ?: (null to null))
+                }
+                val baseUrl = account.baseUrl + "/link/" + p.id
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            // WRAP_CONTENT leaves CSS without a definite height; see the WebView note.
+                            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                            configureReader(this)
+                            webView = this
+                        }
+                    },
+                    update = { view ->
+                        view.settings.textZoom = (fontScale * 100).toInt()
+                        view.webViewClient = ReaderClient(
+                            wiki = wiki,
+                            onRoute = { url -> currentNav.route(url, wiki, context, toaster, s, scope) { replyTo -> commentTo = replyTo.takeIf { it > 0 }; commenting = true } },
+                            onFinished = {
+                                if (anchor.isNotBlank()) scrollTo(view, anchor) else if (scrollY > 0) view.scrollTo(0, scrollY)
+                            },
+                        )
+                        if (view.tag != html) {
+                            view.tag = html
+                            view.loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
+                        }
+                    },
+                )
+                DisposableEffect(Unit) { onDispose { webView?.let { scrollY = it.scrollY } } }
+            }
+        }
+    }
+
+    if (contents) Sheet({ contents = false }) {
+        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+            Text(s["entities.pages_navigation"], Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = bs.heading, fontSize = 16.sp)
+            headings.forEach { (hid, level, text) ->
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) {
+                        contents = false
+                        webView?.let { scrollTo(it, hid) }
+                    }.padding(start = (24 + (level - 1).coerceAtMost(4) * 14).dp, end = 24.dp, top = 10.dp, bottom = 10.dp),
+                ) {
+                    Text(text, color = if (level <= 2) bs.heading else bs.text, fontSize = 15.sp)
+                }
+            }
+        }
+    }
+
+    if (menu) Sheet({ menu = false }) {
+        val p = page
+        if (p != null) {
+            p.chapterId?.let { cid -> SheetRow(R.drawable.bs_chapter, s["entities.chapter"], iconColor = bs.chapter) { menu = false; nav.go(ChapterRoute(cid)) } }
+            SheetRow(R.drawable.bs_book, s["entities.books_navigation"], iconColor = bs.book) { menu = false; nav.go(BookRoute(p.bookId)) }
+            SheetRow(R.drawable.bs_folder, s["entities.pages_move"]) { menu = false; moving = true }
+            if (p.id > 0) {
+                SheetRow(R.drawable.bs_export, s["app.share_link"]) {
+                    menu = false
+                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${account.baseUrl}/link/${p.id}"), null))
+                }
+                SheetRow(R.drawable.bs_link, s["app.open_in_browser"]) { menu = false; openExternal(context, "${account.baseUrl}/link/${p.id}") }
+            }
+            SheetRow(R.drawable.bs_delete, s["entities.pages_delete"], color = bs.negative) { menu = false; confirmDelete = true }
+        }
+    }
+
+    if (confirmDelete) ConfirmDialog(
+        s["entities.pages_delete"], s["common.delete"], text = s["entities.pages_delete_confirm"],
+        onConfirm = { scope.launch { wiki.deletePage(wiki.current(id)); nav.back() } },
+        onDismiss = { confirmDelete = false },
+    )
+
+    if (moving) page?.let { p -> MoveSheet(p.bookId, p.chapterId, onDismiss = { moving = false }) { book, chapter -> scope.launch { wiki.movePage(p.id, book, chapter) } } }
+
+    if (commenting) CommentDialog(
+        title = if (commentTo != null) s["common.reply"] else s["entities.comment_add"],
+        onDismiss = { commenting = false },
+    ) { text ->
+        scope.launch { wiki.addComment(wiki.current(id), text, commentTo) }
+        toaster.show(s["app.comment_queued"])
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+private fun configureReader(view: WebView) {
+    view.settings.apply {
+        // Only for scrolling to a heading; the page's own scripts are stripped in Html.forReader.
+        javaScriptEnabled = true
+        domStorageEnabled = false
+        allowFileAccess = false
+        allowContentAccess = false
+        builtInZoomControls = true
+        displayZoomControls = false
+        loadWithOverviewMode = false
+    }
+    view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+}
+
+private fun scrollTo(view: WebView, id: String) {
+    val safe = id.replace("\\", "").replace("'", "")
+    view.evaluateJavascript("(function(){var e=document.getElementById('$safe');if(e)e.scrollIntoView();})()", null)
+}
+
+/** Images come from the offline store (or are fetched into it); links go back to the app. */
+private class ReaderClient(
+    private val wiki: Wiki,
+    private val onRoute: (String) -> Unit,
+    private val onFinished: () -> Unit,
+) : WebViewClient() {
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        val url = request.url.toString()
+        if (!url.startsWith("http")) return null
+        val path = request.url.path.orEmpty().lowercase()
+        val looksImage = request.requestHeaders["Accept"]?.startsWith("image/") == true ||
+            Regex("""\.(png|jpe?g|gif|webp|avif|svg|bmp)$""").containsMatchIn(path) || path.contains("/uploads/images/")
+        if (!looksImage || request.isForMainFrame) return null
+        val file = runCatching { runBlocking(Dispatchers.IO) { wiki.images.get(url) } }.getOrNull() ?: return null
+        return WebResourceResponse(file.second.substringBefore(';'), null, FileInputStream(file.first))
+    }
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        val url = request.url.toString()
+        // Jumps inside the page stay in the WebView.
+        if (url.substringBefore('#') == view.url?.substringBefore('#') && url.contains('#')) return false
+        onRoute(url)
+        return true
+    }
+
+    override fun onPageFinished(view: WebView, url: String?) = onFinished()
+}
+
+/** Where a tapped link leads: another wiki item in the app, an attachment, or the browser. */
+private fun Nav.route(url: String, wiki: Wiki, context: Context, toaster: Toaster, s: Strings, scope: kotlinx.coroutines.CoroutineScope, onComment: (Long) -> Unit) {
+    if (url.startsWith("tabulis://")) {
+        val rest = url.removePrefix("tabulis://")
+        when {
+            rest.startsWith("page/") -> rest.removePrefix("page/").toLongOrNull()?.let { go(PageRoute(it)) }
+            rest == "comment" -> onComment(0)
+            rest.startsWith("reply/") -> rest.removePrefix("reply/").toLongOrNull()?.let(onComment)
+            rest.startsWith("attachment/") -> rest.removePrefix("attachment/").toLongOrNull()?.let { openAttachment(it, wiki, context, toaster, s, scope) }
+        }
+        return
+    }
+    val target = url.toHttpUrlOrNull()
+    val base = wiki.account.baseUrl.toHttpUrlOrNull()
+    if (target == null || base == null || !wiki.api.sameServer(target)) {
+        openExternal(context, url)
+        return
+    }
+    val prefix = base.pathSegments.filter { it.isNotEmpty() }
+    val seg = target.pathSegments.filter { it.isNotEmpty() }.let { if (it.take(prefix.size) == prefix) it.drop(prefix.size) else it }
+    val anchor = target.fragment.orEmpty()
+    when {
+        seg.size == 2 && seg[0] == "link" -> seg[1].toLongOrNull()?.let { go(PageRoute(it, anchor)) } ?: openExternal(context, url)
+        seg.size >= 4 && seg[0] == "books" && seg[2] == "page" -> {
+            val book = wiki.bookIdBySlug(seg[1])
+            val page = book?.let { wiki.pageIdBySlug(it, seg[3]) }
+            if (page != null) go(PageRoute(page, anchor)) else openExternal(context, url)
+        }
+        seg.size >= 4 && seg[0] == "books" && seg[2] == "chapter" -> {
+            val chapter = wiki.bookIdBySlug(seg[1])?.let { wiki.chapterIdBySlug(it, seg[3]) }
+            if (chapter != null) go(ChapterRoute(chapter)) else openExternal(context, url)
+        }
+        seg.size == 2 && seg[0] == "books" -> wiki.bookIdBySlug(seg[1])?.let { go(BookRoute(it)) } ?: openExternal(context, url)
+        seg.size == 2 && seg[0] == "shelves" -> wiki.shelfIdBySlug(seg[1])?.let { go(ShelfRoute(it)) } ?: openExternal(context, url)
+        seg.size == 2 && seg[0] == "attachments" -> seg[1].toLongOrNull()?.let { openAttachment(it, wiki, context, toaster, s, scope) }
+        seg.size == 1 && seg[0] == "search" -> go(SearchRoute(target.queryParameter("term").orEmpty()))
+        seg.firstOrNull() == "uploads" -> scope.launch {
+            val file = withContext(Dispatchers.IO) { runCatching { wiki.images.get(url) }.getOrNull() }
+            if (file != null) openFile(context, file.first, file.second, toaster, s) else openExternal(context, url)
+        }
+        else -> openExternal(context, url)
+    }
+}
+
+private fun openAttachment(id: Long, wiki: Wiki, context: Context, toaster: Toaster, s: Strings, scope: kotlinx.coroutines.CoroutineScope) {
+    scope.launch {
+        try {
+            val a = wiki.api.attachment(id)
+            if (a.external) {
+                openExternal(context, a.content)
+                return@launch
+            }
+            val file = withContext(Dispatchers.IO) {
+                val dir = File(context.cacheDir, "attachments").apply { mkdirs() }
+                val name = a.name.replace(Regex("""[/\\]"""), "_").let { if (a.extension.isNotBlank() && !it.endsWith(".${a.extension}")) "$it.${a.extension}" else it }
+                File(dir, name).apply { writeBytes(Base64.decode(a.content, Base64.DEFAULT)) }
+            }
+            val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(a.extension.lowercase()) ?: "application/octet-stream"
+            openFile(context, file, mime, toaster, s)
+        } catch (e: ApiException.Offline) {
+            toaster.show(s["app.needs_connection"], error = true)
+        } catch (e: ApiException) {
+            toaster.show(s["errors.error_occurred"], error = true)
+        }
+    }
+}
+
+private fun openFile(context: Context, file: File, mime: String, toaster: Toaster, s: Strings) {
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    } catch (e: ActivityNotFoundException) {
+        toaster.show(s["app.no_app_for_file"], error = true)
+    }
+}
+
+fun openExternal(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (e: ActivityNotFoundException) {
+        // Nothing can open it; the tap does nothing.
+    }
+}
+
+@Composable
+private fun CommentDialog(title: String, onDismiss: () -> Unit, onSend: (String) -> Unit) {
+    val s = LocalStrings.current
+    var text by remember { mutableStateOf("") }
+    BsDialog(title, onDismiss, action = s["entities.comment_save"], actionEnabled = text.isNotBlank(), onAction = {
+        onSend(text)
+        onDismiss()
+    }) {
+        Field(
+            text, { text = it }, "", Modifier.padding(top = 12.dp), placeholder = s["entities.comment_placeholder"], singleLine = false, minLines = 4,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        )
+    }
+}

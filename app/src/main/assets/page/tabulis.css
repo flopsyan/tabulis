@@ -1,0 +1,73 @@
+/* The reader around BookStack's page styles: the web's card on its grey ground, phone sized. */
+html, body { background-color: #f2f2f2; }
+html.dark-mode, html.dark-mode body { background-color: #111; }
+body {
+  font-family: Roboto, "Noto Sans", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  padding: 12px 12px 32px;
+  margin: 0;
+  -webkit-text-size-adjust: none;
+  overflow-wrap: break-word;
+}
+body, h1, h2, h3, h4, h5, h6 { font-family: Roboto, "Noto Sans", system-ui, sans-serif; }
+.tb-card {
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 6px -1px rgba(0, 0, 0, .1);
+  padding: 16px;
+  margin: 0 auto 12px;
+  max-width: 840px;
+}
+html.dark-mode .tb-card { background: #222; box-shadow: 0 1px 6px -1px rgba(0, 0, 0, .5); }
+.tb-title { margin-top: 0; font-size: 2em; line-height: 1.25; }
+.page-content { max-width: none; overflow: visible; }
+.page-content > *:first-child { margin-top: 0; }
+.page-content table { display: block; overflow-x: auto; table-layout: auto; }
+.page-content pre { overflow-x: auto; padding-left: 12px; }
+.page-content pre:before { display: none; }
+.page-content pre code { white-space: pre; }
+.page-content img { max-width: 100%; height: auto; }
+.tb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tb-tag { display: inline-flex; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; font-size: .85em; }
+html.dark-mode .tb-tag { border-color: #666; }
+.tb-tag span { padding: 3px 8px; color: rgba(0, 0, 0, .7); }
+html.dark-mode .tb-tag span { color: rgba(255, 255, 255, .8); }
+.tb-tag .tb-tag-value { background: rgba(0, 0, 0, .05); border-inline-start: 1px solid #ccc; }
+html.dark-mode .tb-tag .tb-tag-value { background: rgba(255, 255, 255, .06); border-color: #666; }
+.tb-meta { color: #575757; font-size: .9em; margin: 0 auto 12px; max-width: 840px; padding: 0 4px; }
+html.dark-mode .tb-meta { color: #888; }
+.tb-section-title { font-size: 1.2em; margin: 0 0 8px; }
+.tb-list { list-style: none; padding: 0; margin: 0; }
+.tb-list li { padding: 8px 0; border-top: 1px solid #eee; }
+html.dark-mode .tb-list li { border-color: #333; }
+.tb-list li:first-child { border-top: 0; }
+.tb-list a { text-decoration: none; display: block; }
+.tb-prevnext { display: flex; gap: 12px; margin: 0 auto 12px; max-width: 840px; }
+.tb-prevnext a { flex: 1; display: block; background: #fff; border-radius: 4px; padding: 12px 14px; text-decoration: none; box-shadow: 0 1px 6px -1px rgba(0, 0, 0, .1); }
+html.dark-mode .tb-prevnext a { background: #222; }
+.tb-prevnext a.tb-next { text-align: end; }
+.tb-prevnext small { display: block; color: #575757; font-size: .8em; }
+html.dark-mode .tb-prevnext small { color: #888; }
+.tb-comment { border-top: 1px solid #eee; padding: 10px 0; }
+html.dark-mode .tb-comment { border-color: #333; }
+.tb-comment.tb-reply { margin-inline-start: 20px; }
+.tb-comment-head { color: #575757; font-size: .85em; margin-bottom: 4px; }
+html.dark-mode .tb-comment-head { color: #888; }
+.tb-comment-head strong { color: #222; }
+html.dark-mode .tb-comment-head strong { color: #bbb; }
+.tb-comment p { margin: 0 0 .5em; }
+.tb-button { display: inline-block; margin-top: 8px; padding: 9px 16px; border-radius: 4px; background: var(--color-primary); color: var(--tb-on-primary) !important; text-decoration: none !important; font-weight: 500; }
+.tb-small-link { font-size: .85em; text-decoration: none !important; }
+.tb-pending { color: #575757; font-size: .9em; margin-bottom: 10px; }
+html.dark-mode .tb-pending { color: #888; }
+/* BookStack's reset has no default margins; the export styles leave the browser's. */
+.page-content blockquote { margin-left: 0; margin-right: 0; }
+.page-content blockquote > :last-child, .callout > :last-child { margin-bottom: 0; }
+/* Phone sizes, a step below BookStack's narrow-screen headings. */
+.page-content h1 { font-size: 2em; }
+.page-content h2 { font-size: 1.7em; }
+.page-content h3 { font-size: 1.4em; }
+.page-content h4 { font-size: 1.2em; }
+.page-content h5 { font-size: 1.1em; }
+body { padding-bottom: 72px; }

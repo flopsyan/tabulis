@@ -1,0 +1,8 @@
+{
+  "app.conflict_saved_copy": "Inzwischen im Web geändert. Deine Fassung steht als „:name“.",
+  "app.discard_changes_text": "Deine Änderungen an dieser Seite gehen verloren.",
+  "app.needs_api_permission": "Deine Rolle braucht die Berechtigung „:permission“.",
+  "app.no_api_permission": "Deine Rolle darf die API nicht nutzen.",
+  "app.rate_limited": "Zu viele Anfragen, versuch es in einer Minute erneut.",
+  "app.token_where": "Den Token legst du in BookStack unter :account, :security an."
+}
