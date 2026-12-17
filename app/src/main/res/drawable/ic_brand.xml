@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo as a tile with its own colours, for places outside the launcher. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="56dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <path android:fillColor="@color/launcher_bg"
+        android:pathData="M27,1 H93 A26,26 0 0 1 119,27 V93 A26,26 0 0 1 93,119 H27 A26,26 0 0 1 1,93 V27 A26,26 0 0 1 27,1 Z" />
+    <path android:strokeColor="@color/launcher_fg" android:strokeWidth="7"
+        android:pathData="M36,26 H84 A6,6 0 0 1 90,32 V90 A6,6 0 0 1 84,96 H36 A6,6 0 0 1 30,90 V32 A6,6 0 0 1 36,26 Z" />
+    <path android:fillColor="@color/launcher_fg" android:pathData="M64,26 V58 L72,51 L80,58 V26 Z" />
+</vector>

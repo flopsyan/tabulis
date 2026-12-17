@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder: a writing tablet (tabula) with three lines of text. -->
+<!-- Logo 8 "Lesezeichen": a tablet with a bookmark. Drawn on a 120 grid, scaled 0.6 and moved 18
+     so it fills the 72 dp the launcher shows and stays inside the 66 dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="@color/launcher_fg" android:pathData="M38,30h32a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4h-32a4,4 0,0 1,-4 -4v-40a4,4 0,0 1,4 -4zM40,36v36h28v-36z" />
-    <path android:fillColor="@color/launcher_fg" android:pathData="M44,42h20v4h-20zM44,51h20v4h-20zM44,60h13v4h-13z" />
+    <group android:translateX="18" android:translateY="18" android:scaleX="0.6" android:scaleY="0.6">
+        <path
+            android:strokeColor="@color/launcher_fg"
+            android:strokeWidth="7"
+            android:pathData="M36,26 H84 A6,6 0 0 1 90,32 V90 A6,6 0 0 1 84,96 H36 A6,6 0 0 1 30,90 V32 A6,6 0 0 1 36,26 Z" />
+        <path
+            android:fillColor="@color/launcher_fg"
+            android:pathData="M64,26 V58 L72,51 L80,58 V26 Z" />
+    </group>
 </vector>

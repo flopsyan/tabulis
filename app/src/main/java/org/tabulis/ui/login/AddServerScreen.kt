@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -113,6 +114,9 @@ fun AddServerScreen(existing: Account?, onDone: () -> Unit, onCancel: (() -> Uni
         ) {
             BsCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (existing == null && onCancel == null) {
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_brand), "Tabulis", Modifier.size(48.dp))
+                    }
                     Text(s["app.connect_intro"], color = bs.text, fontSize = 15.sp, lineHeight = 22.sp)
                     Field(
                         server, { server = it; error = null }, s["app.server_address"],
