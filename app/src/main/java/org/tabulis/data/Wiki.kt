@@ -44,7 +44,7 @@ data class SyncStatus(
  * and then pulls what changed. Edits apply locally at once and wait in the outbox.
  */
 class Wiki(
-    context: Context,
+    private val context: Context,
     val account: Account,
     secret: String,
     http: OkHttpClient,
@@ -220,6 +220,7 @@ class Wiki(
     }
 
     private fun fail(e: ApiException): Boolean {
+        if ((e is ApiException.Offline || e is ApiException.RateLimited) && queued().isNotEmpty()) SyncWorker.scheduleRetry(context)
         when (e) {
             is ApiException.Offline, is ApiException.RateLimited -> _status.update { it.copy(offline = e is ApiException.Offline) }
             is ApiException.Unauthorized -> _status.update { it.copy(authProblem = "unauthorized") }

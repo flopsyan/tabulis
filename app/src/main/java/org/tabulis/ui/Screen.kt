@@ -111,7 +111,7 @@ fun StatusBanner() {
     when {
         status.authProblem == "no_api_permission" -> Banner(s["app.no_api_permission"], error = true, action = s["app.change_token"], onAction = nav.reauth)
         status.authProblem != null -> Banner(s["app.token_rejected"], error = true, action = s["app.change_token"], onAction = nav.reauth)
-        status.offline && status.pending > 0 -> Banner(s.count("app.offline_pending", status.pending))
+        status.offline && status.pending > 0 -> Banner(s.count("app.offline_pending", status.pending), action = s["app.retry"]) { nav.wiki.requestSync() }
         status.offline -> Banner(s["app.offline"], action = s["app.retry"]) { nav.wiki.requestSync() }
         status.running && status.total > 0 -> Banner(s.f("app.syncing_pages", "done" to status.done, "total" to status.total))
     }
