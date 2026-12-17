@@ -14,7 +14,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +53,10 @@ fun CardRow(index: Int, count: Int, content: @Composable () -> Unit) {
 fun Refreshable(content: @Composable BoxScope.() -> Unit) {
     val wiki = LocalNav.current.wiki
     val status by wiki.status.collectAsStateWithLifecycle()
-    PullToRefreshBox(isRefreshing = status.running && status.total == 0, onRefresh = { wiki.requestSync() }, modifier = Modifier.fillMaxSize(), content = content)
+    // Only a pull shows the spinner; background syncs have the banner.
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(status.running) { if (!status.running) pulled = false }
+    PullToRefreshBox(isRefreshing = pulled && status.running, onRefresh = { pulled = true; wiki.requestSync() }, modifier = Modifier.fillMaxSize(), content = content)
 }
 
 /** The first sync of a new server: nothing stored yet. */

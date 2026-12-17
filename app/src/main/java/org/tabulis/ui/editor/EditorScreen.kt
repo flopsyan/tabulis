@@ -117,6 +117,8 @@ fun EditorScreen(route: EditorRoute) {
     var linkSheet by remember { mutableStateOf(false) }
     var linkDialog by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    // Set when leaving: the draft writer must not put back a draft that saving or discarding just removed.
+    var closing by remember { mutableStateOf(false) }
     val html = remember { WysiwygState() }
 
     LaunchedEffect(route) {
@@ -146,6 +148,7 @@ fun EditorScreen(route: EditorRoute) {
         if (!loaded) return@LaunchedEffect
         combine(snapshotFlow { title.text.toString() }, snapshotFlow { content.text.toString() }, snapshotFlow { tags.toList() }, snapshotFlow { html.current }) { _, _, _, _ -> }
             .drop(1).debounce(1000).collect {
+                if (closing) return@collect
                 val d = currentDraft()
                 withContext(Dispatchers.IO) { if (dirty()) drafts.save(draftKey, d) else drafts.delete(draftKey) }
             }
@@ -168,6 +171,7 @@ fun EditorScreen(route: EditorRoute) {
     fun save() {
         val name = title.text.toString().trim().ifEmpty { s["entities.pages_initial_name"] }
         saving = true
+        closing = true
         scope.launch {
             val raw = if (markdown) content.text.toString() else html.finalHtml()
             val text = withContext(Dispatchers.IO) { inlineImages(raw, drafts.imageDir, images) }
@@ -260,6 +264,7 @@ fun EditorScreen(route: EditorRoute) {
     if (confirmDiscard) ConfirmDialog(
         s["app.discard_changes"], s["entities.pages_edit_discard_draft"], text = s["app.discard_changes_text"],
         onConfirm = {
+            closing = true
             scope.launch {
                 withContext(Dispatchers.IO) { drafts.delete(draftKey) }
                 nav.back()

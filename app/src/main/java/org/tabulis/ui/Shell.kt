@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -197,7 +198,8 @@ private fun Drawer(account: Account, nav: NavHostController, close: () -> Unit) 
             launchSingleTop = true
         }
     }
-    ModalDrawerSheet(drawerContainerColor = bs.card, drawerShape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp)) {
+    // No insets of its own: the coloured header runs under the status bar like the top bar.
+    ModalDrawerSheet(drawerContainerColor = bs.card, drawerShape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp), windowInsets = WindowInsets(0)) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Column(Modifier.fillMaxWidth().background(bs.primary).statusBarsPadding().padding(20.dp)) {
                 ServerLogo(account, Modifier.size(40.dp), onHeader = true)
@@ -253,15 +255,21 @@ private fun DrawerRow(icon: Int, text: String, onClick: () -> Unit) {
     }
 }
 
-/** The server's logo from its settings, or BookStack's book icon until one is loaded. */
+/**
+ * The server's logo from its settings. BookStack draws it on the header colour (the default one is
+ * white), so outside the header it sits on a tile of that server's colour.
+ */
 @Composable
 fun ServerLogo(account: Account, modifier: Modifier = Modifier, onHeader: Boolean = false) {
     val app = LocalApp.current
     val bs = LocalBs.current
     val file = org.tabulis.ui.components.rememberImageFile(app.wiki(account), account.logo)
-    if (file != null) {
-        coil3.compose.AsyncImage(file, null, modifier.clip(RoundedCornerShape(4.dp)))
-    } else {
-        Box(modifier, contentAlignment = Alignment.Center) { BsIcon(R.drawable.bs_book, if (onHeader) bs.onPrimary else bs.primary) }
+    val tile = androidx.compose.ui.graphics.Color(if (bs.dark) account.colors.dark.primary else account.colors.light.primary)
+    Box(
+        modifier.clip(RoundedCornerShape(4.dp)).then(if (onHeader) Modifier else Modifier.background(tile).padding(3.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (file != null) coil3.compose.AsyncImage(file, null, Modifier.fillMaxSize())
+        else BsIcon(R.drawable.bs_book, if (onHeader) bs.onPrimary else androidx.compose.ui.graphics.Color.White)
     }
 }
