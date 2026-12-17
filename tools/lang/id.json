@@ -57,5 +57,7 @@
   "app.theme_system": "Pengaturan perangkat",
   "app.token_rejected": "Server menolak token.",
   "app.token_where": "Buat token di BookStack pada :account, :security.",
-  "app.token_wrong": "Token ID atau rahasia salah."
+  "app.token_wrong": "Token ID atau rahasia salah.",
+  "app.discard": "Buang",
+  "app.remove_server_pending": "Menghapus :name dan :count perubahan belum terkirim dari perangkat ini.|Menghapus :name dan :count perubahan belum terkirim dari perangkat ini."
 }

@@ -57,5 +57,7 @@
   "app.theme_system": "Подешавање уређаја",
   "app.token_rejected": "Сервер је одбио токен.",
   "app.token_where": "Токен направите у BookStack-у под :account, :security.",
-  "app.token_wrong": "ID токена или тајна није тачна."
+  "app.token_wrong": "ID токена или тајна није тачна.",
+  "app.discard": "Одбаци",
+  "app.remove_server_pending": "Уклања :name и :count непослату измену са овог уређаја.|Уклања :name и непослате измене (:count) са овог уређаја."
 }

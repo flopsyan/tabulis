@@ -57,5 +57,7 @@
   "app.theme_system": "Cihaz ayarı",
   "app.token_rejected": "Sunucu anahtarı reddetti.",
   "app.token_where": "Anahtarı BookStack'te :account, :security altında oluşturun.",
-  "app.token_wrong": "Anahtar ID'si veya gizli anahtar yanlış."
+  "app.token_wrong": "Anahtar ID'si veya gizli anahtar yanlış.",
+  "app.discard": "At",
+  "app.remove_server_pending": ":name ve gönderilmemiş :count değişikliği bu cihazdan kaldırır.|:name ve gönderilmemiş :count değişikliği bu cihazdan kaldırır."
 }

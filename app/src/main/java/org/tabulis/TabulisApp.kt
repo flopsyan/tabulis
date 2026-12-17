@@ -30,7 +30,10 @@ class TabulisApp : Application() {
     lateinit var settings: Settings
     lateinit var accounts: Accounts
     lateinit var http: OkHttpClient
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // A failed background job (a database error during a sync) must not take the app down with it.
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.e("Tabulis", "background job failed", e)
+    })
 
     private val _strings = MutableStateFlow<Strings?>(null)
     val strings: StateFlow<Strings?> = _strings
@@ -86,7 +89,7 @@ class TabulisApp : Application() {
             val info = runCatching { wiki.api.system() }.getOrNull()
             val current = accounts.all.value.firstOrNull { it.id == account.id } ?: return@launch
             val updated = current.copy(
-                colors = colors,
+                colors = colors ?: current.colors,
                 name = info?.appName ?: current.name,
                 logo = info?.appLogo ?: current.logo,
                 version = info?.version ?: current.version,

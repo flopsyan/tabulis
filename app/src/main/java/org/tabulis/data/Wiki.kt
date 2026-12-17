@@ -68,6 +68,28 @@ class Wiki(
     private val _events = MutableSharedFlow<WikiEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<WikiEvent> = _events
 
+    /** Picked pictures and rescued edits live here. */
+    val drafts = Drafts(context, account.id)
+
+    /** Shows [e] now, or keeps it for the next time the wiki is on screen (background sync, other account). */
+    private fun emit(e: WikiEvent) {
+        if (_events.subscriptionCount.value > 0 && _events.tryEmit(e)) return
+        val line = when (e) {
+            is WikiEvent.ConflictCopy -> "c\t" + e.name
+            is WikiEvent.Rejected -> "r\t" + e.name
+        }
+        db.setMeta("events", listOfNotNull(db.meta("events"), line).joinToString("\n"))
+    }
+
+    fun takeStoredEvents(): List<WikiEvent> {
+        val raw = db.meta("events") ?: return emptyList()
+        db.setMeta("events", null)
+        return raw.split("\n").mapNotNull { l ->
+            val (kind, name) = l.split("\t", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+            if (kind == "c") WikiEvent.ConflictCopy(name) else WikiEvent.Rejected(name)
+        }
+    }
+
     private val outboxLock = Mutex()
     // The op on its way to the server; new edits must not fold into it.
     @Volatile private var sending = -1L
@@ -218,6 +240,8 @@ class Wiki(
             _status.update { it.copy(running = false) }
             syncLock.unlock()
         }
+        // A request that came in between the loop's last check and the unlock.
+        if (syncAgain && ok) requestSync()
         ok
     }
 
@@ -227,7 +251,10 @@ class Wiki(
             is ApiException.Offline, is ApiException.RateLimited -> _status.update { it.copy(offline = e is ApiException.Offline, error = false) }
             is ApiException.Unauthorized -> _status.update { it.copy(authProblem = "unauthorized") }
             is ApiException.NoApiPermission -> _status.update { it.copy(authProblem = "no_api_permission") }
-            else -> _status.update { it.copy(error = true, offline = false) }
+            else -> {
+                if (queued().isNotEmpty()) SyncWorker.scheduleRetry(context)
+                _status.update { it.copy(error = true, offline = false) }
+            }
         }
         return false
     }
@@ -284,7 +311,11 @@ class Wiki(
                     // Deleted between the list and now; the next sync drops it.
                 }
                 _status.update { it.copy(done = i + 1) }
-                if (i % 10 == 9) changed()
+                if (i % 10 == 9) {
+                    changed()
+                    // A first sync of a big wiki takes long; a save made meanwhile goes out now, not after it.
+                    if (queued().isNotEmpty() && !push()) return false
+                }
             }
             changed()
             if (settings.offlineImages.value) fetchImages()
@@ -294,17 +325,24 @@ class Wiki(
         }
     }
 
+    /** Pictures of pages whose current revision has not been through here yet; one page at a time. */
     private suspend fun fetchImages() {
-        val pages = db.query("SELECT html FROM pages WHERE html IS NOT NULL") { it.getString(0) }
-        for (html in pages) for (url in Html.imageUrls(html, account.baseUrl)) {
-            if (images.cached(url) != null) continue
-            try {
-                images.get(url)
-            } catch (e: ApiException.Offline) {
-                return
-            } catch (e: Exception) {
-                // One broken image must not stop the rest.
+        val ids = db.query("SELECT id FROM pages WHERE html IS NOT NULL AND id > 0 AND (images_rev IS NULL OR images_rev != content_rev)") { it.getLong(0) }
+        for (id in ids) {
+            val row = db.query("SELECT html, content_rev FROM pages WHERE id = ?", id) { it.getString(0) to it.getInt(1) }.firstOrNull() ?: continue
+            for (url in Html.imageUrls(row.first, account.baseUrl)) {
+                if (images.cached(url) != null) continue
+                try {
+                    images.get(url, paced = true)
+                } catch (e: ApiException.Offline) {
+                    return
+                } catch (e: ApiException.RateLimited) {
+                    return
+                } catch (e: Exception) {
+                    // One broken image must not stop the rest.
+                }
             }
+            db.writableDatabase.update("pages", ContentValues().apply { put("images_rev", row.second) }, "id = ?", arrayOf(id.toString()))
         }
     }
 
@@ -388,9 +426,10 @@ class Wiki(
 
     // ---------------------------------------------------------------- outbox
 
-    private fun queued(): List<Queued> = db.query("SELECT id, op FROM outbox ORDER BY id") { c ->
-        Queued(c.getLong(0), AppJson.decodeFromString(Op.serializer(), c.getString(1)))
-    }
+    private fun queued(): List<Queued> = db.query("SELECT id, op, created_at FROM outbox ORDER BY id") { c ->
+        // A row this version cannot read is skipped rather than crashing every start.
+        runCatching { Queued(c.getLong(0), AppJson.decodeFromString(Op.serializer(), c.getString(1)), c.getLong(2)) }.getOrNull()
+    }.filterNotNull()
 
     private fun enqueue(op: Op) {
         db.writableDatabase.insert("outbox", null, ContentValues().apply { put("op", AppJson.encodeToString(Op.serializer(), op)); put("created_at", System.currentTimeMillis()) })
@@ -422,7 +461,7 @@ class Wiki(
         while (true) {
             val q = outboxLock.withLock { queued().firstOrNull()?.also { sending = it.rowId } } ?: return true
             try {
-                send(q.op, q.rowId)
+                send(q.op, q.rowId, q.createdAt)
                 outboxLock.withLock {
                     dequeue(q.rowId)
                     sending = -1
@@ -430,20 +469,68 @@ class Wiki(
                 }
                 changed()
             } catch (e: ApiException) {
-                if (e is ApiException.Offline || e is ApiException.RateLimited || e is ApiException.Unauthorized || e is ApiException.NoApiPermission) {
+                if (transient(e)) {
                     sending = -1
                     return fail(e)
                 }
+                // A clear refusal: the change cannot go out as it is, but the user's text must not go with it.
                 outboxLock.withLock {
+                    rescue(q.op)
                     dequeue(q.rowId)
                     sending = -1
                     clearLocalFlags()
                 }
-                _events.tryEmit(WikiEvent.Rejected(nameOf(q.op)))
+                emit(WikiEvent.Rejected(nameOf(q.op)))
                 changed()
             }
         }
     }
+
+    /**
+     * Worth trying again later: no answer, the limit, the token, an HTML page from a proxy or portal
+     * instead of the API, or a server error. Everything else is the server saying no.
+     */
+    private fun transient(e: ApiException) = e is ApiException.Offline || e is ApiException.RateLimited || e is ApiException.Unauthorized ||
+        e is ApiException.NoApiPermission || e is ApiException.NotBookStack || (e is ApiException.Failed && (e.status == 408 || e.status == 409 || e.status >= 500))
+
+    /** A refused page edit or new page becomes a draft; the editor offers it again next time. */
+    private fun rescue(op: Op) {
+        when (op) {
+            is Op.CreatePage -> {
+                drafts.save("new_${op.bookId}_${op.chapterId ?: 0}", Draft(op.name, op.markdown ?: op.html.orEmpty(), op.tags, op.images))
+                db.tx {
+                    delete("pages", "id = ?", arrayOf(op.tempId.toString()))
+                    delete("page_fts", "docid = ?", arrayOf(op.tempId.toString()))
+                }
+            }
+            is Op.UpdatePage -> {
+                val p = page(op.id)
+                drafts.save(
+                    "page_${resolve(op.id) ?: op.id}",
+                    Draft(op.name ?: p?.name ?: op.fallbackName, op.markdown ?: op.html.orEmpty(), op.tags ?: p?.tags.orEmpty(), op.images, op.baseRev, op.baseMarkdown, op.baseHtml),
+                )
+            }
+            else -> Unit
+        }
+    }
+
+    /** Pictures of a change that went out, unless a waiting change still refers to them. */
+    private fun releaseImages(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        val still = queued().flatMap { q -> (q.op as? Op.CreatePage)?.images?.keys ?: (q.op as? Op.UpdatePage)?.images?.keys ?: emptySet() }.toSet()
+        drafts.deleteImages(keys - still)
+    }
+
+    /**
+     * A create whose answer got lost (timeout, the app killed) may exist already. Looks for one with
+     * the same name under the same parent, made since the change was queued.
+     */
+    private suspend fun findCreated(type: String, name: String, since: Long, vararg parent: Pair<String, Long>): Long? {
+        val from = Instant.ofEpochMilli(since - 60_000)
+        return api.findByName(type, name, *parent).firstOrNull { runCatching { Instant.parse(it.createdAt) >= from }.getOrDefault(false) }?.id
+    }
+
+    private fun markAttempted(rowId: Long, op: Op) = replaceQueued(rowId, op)
 
     /** What a change was about, for the message when the server refuses it. */
     private fun nameOf(op: Op): String = when (op) {
@@ -479,21 +566,25 @@ class Wiki(
         }
     }
 
-    private suspend fun send(op: Op, rowId: Long) {
+    private suspend fun send(op: Op, rowId: Long, queuedAt: Long) {
         when (op) {
             is Op.CreatePage -> {
                 val chapter = op.chapterId?.let { resolve(it) ?: throw ApiException.Failed(0, "missing chapter") }
                 val book = resolve(op.bookId) ?: throw ApiException.Failed(0, "missing book")
-                val created = api.createPage(
+                val parent = if (chapter != null) "chapter_id" to chapter else "book_id" to book
+                val existing = if (op.attempted) findCreated("pages", op.name, queuedAt, parent) else null
+                if (!op.attempted) outboxLock.withLock { markAttempted(rowId, op.copy(attempted = true)) }
+                val created = if (existing != null) api.page(existing) else api.createPage(
                     body(
-                        if (chapter != null) "chapter_id" to chapter else "book_id" to book,
+                        parent,
                         "name" to op.name,
-                        if (op.markdown != null) "markdown" to op.markdown else "html" to (op.html ?: ""),
+                        if (op.markdown != null) "markdown" to drafts.inline(op.markdown, op.images) else "html" to drafts.inline(op.html ?: "", op.images),
                         "tags" to BookStackApi.tagsJson(op.tags),
                     ),
                 )
                 remap("pages", op.tempId, created.id)
                 outboxLock.withLock { settle(op.tempId, rowId, created) }
+                releaseImages(op.images.keys)
             }
             is Op.UpdatePage -> sendUpdate(op, rowId)
             is Op.MovePage -> {
@@ -506,20 +597,26 @@ class Wiki(
             is Op.DeletePage -> resolve(op.id)?.let { ignoreMissing { api.deletePage(it) } }
             is Op.CreateChapter -> {
                 val book = resolve(op.bookId) ?: throw ApiException.Failed(0, "missing book")
-                val c = api.createChapter(body("book_id" to book, "name" to op.name, "description" to op.description.ifEmpty { null }))
-                remap("chapters", op.tempId, c.id)
+                val existing = if (op.attempted) findCreated("chapters", op.name, queuedAt, "book_id" to book) else null
+                if (!op.attempted) outboxLock.withLock { markAttempted(rowId, op.copy(attempted = true)) }
+                val id = existing ?: api.createChapter(body("book_id" to book, "name" to op.name, "description" to op.description.ifEmpty { null })).id
+                remap("chapters", op.tempId, id)
             }
             is Op.UpdateChapter -> resolve(op.id)?.let { api.updateChapter(it, body("name" to op.name, "description" to op.description)) }
             is Op.DeleteChapter -> resolve(op.id)?.let { ignoreMissing { api.deleteChapter(it) } }
             is Op.CreateBook -> {
-                val b = api.createBook(body("name" to op.name, "description" to op.description.ifEmpty { null }))
-                remap("books", op.tempId, b.id)
+                val existing = if (op.attempted) findCreated("books", op.name, queuedAt) else null
+                if (!op.attempted) outboxLock.withLock { markAttempted(rowId, op.copy(attempted = true)) }
+                val id = existing ?: api.createBook(body("name" to op.name, "description" to op.description.ifEmpty { null })).id
+                remap("books", op.tempId, id)
             }
             is Op.UpdateBook -> resolve(op.id)?.let { api.updateBook(it, body("name" to op.name, "description" to op.description)) }
             is Op.DeleteBook -> resolve(op.id)?.let { ignoreMissing { api.deleteBook(it) } }
             is Op.CreateShelf -> {
-                val s = api.createShelf(body("name" to op.name, "description" to op.description.ifEmpty { null }, "books" to idsJson(op.books)))
-                remap("shelves", op.tempId, s.id)
+                val existing = if (op.attempted) findCreated("shelves", op.name, queuedAt) else null
+                if (!op.attempted) outboxLock.withLock { markAttempted(rowId, op.copy(attempted = true)) }
+                val id = existing ?: api.createShelf(body("name" to op.name, "description" to op.description.ifEmpty { null }, "books" to idsJson(op.books))).id
+                remap("shelves", op.tempId, id)
             }
             is Op.UpdateShelf -> resolve(op.id)?.let { api.updateShelf(it, body("name" to op.name, "description" to op.description, "books" to idsJson(op.books))) }
             is Op.DeleteShelf -> resolve(op.id)?.let { ignoreMissing { api.deleteShelf(it) } }
@@ -547,12 +644,14 @@ class Wiki(
             api.page(id)
         } catch (e: ApiException.NotFound) {
             // Deleted on the web meanwhile: the edit is the newer word, so it comes back as a new page.
-            val local = page(op.id) ?: return
+            val local = page(op.id)
+            val chapterId = (local?.chapterId ?: op.chapterId)?.let { resolve(it) }?.takeIf { it > 0 }
+            val bookId = resolve(local?.bookId ?: op.bookId) ?: throw ApiException.Failed(0, "missing book")
             val created = api.createPage(
                 body(
-                    if (local.chapterId != null && local.chapterId > 0) "chapter_id" to local.chapterId else "book_id" to local.bookId,
-                    "name" to (op.name ?: local.name),
-                    if (op.markdown != null) "markdown" to op.markdown else "html" to (op.html ?: ""),
+                    if (chapterId != null) "chapter_id" to chapterId else "book_id" to bookId,
+                    "name" to (op.name ?: local?.name ?: op.fallbackName),
+                    if (op.markdown != null) "markdown" to drafts.inline(op.markdown, op.images) else "html" to drafts.inline(op.html ?: "", op.images),
                 ),
             )
             outboxLock.withLock {
@@ -562,6 +661,7 @@ class Wiki(
                 }
                 storePage(created)
             }
+            releaseImages(op.images.keys)
             return
         }
         var markdown = op.markdown
@@ -569,7 +669,8 @@ class Wiki(
         if (server.revisionCount != op.baseRev) {
             val merged = when {
                 markdown != null && op.baseMarkdown != null && server.editor == "markdown" -> Merge.merge(op.baseMarkdown, markdown, server.markdown)
-                html != null && op.baseHtml != null && server.editor != "markdown" -> Merge.merge(op.baseHtml, html, server.rawHtml ?: server.html)
+                html != null && op.baseHtml != null && server.editor != "markdown" ->
+                    Merge.merge(Html.blockLines(op.baseHtml), Html.blockLines(html), Html.blockLines(server.rawHtml ?: server.html))
                 else -> null
             }
             if (merged == null) {
@@ -578,14 +679,15 @@ class Wiki(
                     body(
                         if (server.chapterId != null) "chapter_id" to server.chapterId else "book_id" to server.bookId,
                         "name" to name,
-                        if (markdown != null) "markdown" to markdown else "html" to (html ?: ""),
+                        if (markdown != null) "markdown" to drafts.inline(markdown, op.images) else "html" to drafts.inline(html ?: "", op.images),
                     ),
                 )
                 outboxLock.withLock {
                     forceStore(server)
                     storePage(copy)
                 }
-                _events.tryEmit(WikiEvent.ConflictCopy(name))
+                releaseImages(op.images.keys)
+                emit(WikiEvent.ConflictCopy(name))
                 return
             }
             if (markdown != null) markdown = merged else html = merged
@@ -594,11 +696,12 @@ class Wiki(
             id,
             body(
                 "name" to op.name,
-                if (markdown != null) "markdown" to markdown else "html" to html,
+                if (markdown != null) "markdown" to drafts.inline(markdown, op.images) else "html" to html?.let { drafts.inline(it, op.images) },
                 "tags" to op.tags?.let { BookStackApi.tagsJson(it) },
             ),
         )
         outboxLock.withLock { settle(op.id, rowId, saved) }
+        releaseImages(op.images.keys)
     }
 
     /**
@@ -657,7 +760,7 @@ class Wiki(
         requestSync()
     }
 
-    suspend fun createPage(bookId: Long, chapterId: Long?, name: String, markdown: String?, html: String?, tags: List<TagDto> = emptyList()): Long {
+    suspend fun createPage(bookId: Long, chapterId: Long?, name: String, markdown: String?, html: String?, tags: List<TagDto> = emptyList(), images: Map<String, String> = emptyMap()): Long {
         val temp = withContext(Dispatchers.IO) { nextTempId() }
         val rendered = markdown?.let(Html::markdown) ?: html.orEmpty()
         val priority = withContext(Dispatchers.IO) {
@@ -671,13 +774,13 @@ class Wiki(
                 put("html", rendered); put("raw_html", html ?: rendered); put("markdown", markdown); put("tags", tagsTo(tags)); put("content_rev", 0); put("local", 1)
             })
             index(this, temp, name, rendered, tags)
-        }, Op.CreatePage(temp, bookId, chapterId, name, markdown, if (markdown == null) html else null, tags))
+        }, Op.CreatePage(temp, bookId, chapterId, name, markdown, if (markdown == null) html else null, tags, images))
         return temp
     }
 
     /** Saves an edit; repeated saves of one page fold into one waiting update. */
     /** [base] is the page as the editor opened it; a sync while typing must not move the conflict check. */
-    suspend fun updatePage(pageId: Long, name: String?, markdown: String?, html: String?, tags: List<TagDto>?, base: Page? = null) = withContext(Dispatchers.IO) {
+    suspend fun updatePage(pageId: Long, name: String?, markdown: String?, html: String?, tags: List<TagDto>?, base: Page? = null, images: Map<String, String> = emptyMap()) = withContext(Dispatchers.IO) {
         val before = base ?: page(pageId) ?: return@withContext
         val rendered = markdown?.let(Html::markdown) ?: html
         outboxLock.withLock {
@@ -697,16 +800,17 @@ class Wiki(
             when {
                 create != null && create.rowId != sending -> {
                     val c = create.op as Op.CreatePage
-                    replaceQueued(create.rowId, c.copy(name = name ?: c.name, markdown = markdown ?: c.markdown, html = if (markdown == null) html ?: c.html else null, tags = tags ?: c.tags))
+                    replaceQueued(create.rowId, c.copy(name = name ?: c.name, markdown = markdown ?: c.markdown, html = if (markdown == null) html ?: c.html else null, tags = tags ?: c.tags, images = c.images + images))
                 }
                 update != null && update.rowId == waiting.last().rowId && update.rowId != sending -> {
                     val u = update.op as Op.UpdatePage
-                    replaceQueued(update.rowId, u.copy(name = name ?: u.name, markdown = markdown ?: u.markdown, html = html ?: u.html, tags = tags ?: u.tags))
+                    replaceQueued(update.rowId, u.copy(name = name ?: u.name, markdown = markdown ?: u.markdown, html = html ?: u.html, tags = tags ?: u.tags, images = u.images + images))
                 }
                 else -> enqueue(
                     Op.UpdatePage(
                         id = pageId, name = name, markdown = markdown, html = html, tags = tags,
                         baseRev = before.revisionCount, baseMarkdown = before.markdown, baseHtml = before.rawHtml ?: before.html,
+                        images = images, bookId = before.bookId, chapterId = before.chapterId, fallbackName = before.name,
                     ),
                 )
             }
@@ -729,9 +833,11 @@ class Wiki(
 
     /** Deleting something that never reached the server just forgets it, with its waiting ops. */
     private suspend fun dropUnsentCreate(id: Long, related: (Op) -> Boolean): Boolean = outboxLock.withLock {
-        val ops = queued().filter { related(it.op) }
-        ops.forEach { dequeue(it.rowId) }
-        id < 0 && resolve(id) == null
+        val all = queued()
+        all.filter { it.rowId != sending && related(it.op) }.forEach { dequeue(it.rowId) }
+        // A create on its way may already exist on the server, so the delete still has to follow it.
+        val inFlight = all.any { it.rowId == sending && related(it.op) }
+        id < 0 && resolve(id) == null && !inFlight
     }
 
     suspend fun createChapter(bookId: Long, name: String, description: String): Long {
@@ -745,8 +851,9 @@ class Wiki(
         return temp
     }
 
-    suspend fun updateChapter(id: Long, name: String, description: String) = write({
-        update("chapters", ContentValues().apply { put("name", name); put("description", description); putNull("description_html") }, "id = ?", arrayOf(id.toString()))
+    /** [description] null keeps the stored (possibly formatted) one. */
+    suspend fun updateChapter(id: Long, name: String, description: String?) = write({
+        update("chapters", ContentValues().apply { put("name", name); if (description != null) { put("description", description); putNull("description_html") } }, "id = ?", arrayOf(id.toString()))
     }, Op.UpdateChapter(id, name, description))
 
     suspend fun deleteChapter(id: Long) = withContext(Dispatchers.IO) {
@@ -769,8 +876,8 @@ class Wiki(
         return temp
     }
 
-    suspend fun updateBook(id: Long, name: String, description: String) = write({
-        update("books", ContentValues().apply { put("name", name); put("description", description); putNull("description_html") }, "id = ?", arrayOf(id.toString()))
+    suspend fun updateBook(id: Long, name: String, description: String?) = write({
+        update("books", ContentValues().apply { put("name", name); if (description != null) { put("description", description); putNull("description_html") } }, "id = ?", arrayOf(id.toString()))
     }, Op.UpdateBook(id, name, description))
 
     suspend fun deleteBook(id: Long) = withContext(Dispatchers.IO) {
@@ -798,8 +905,8 @@ class Wiki(
         return temp
     }
 
-    suspend fun updateShelf(id: Long, name: String, description: String, books: List<Long>) = write({
-        update("shelves", ContentValues().apply { put("name", name); put("description", description); putNull("description_html"); putNull("detail_at") }, "id = ?", arrayOf(id.toString()))
+    suspend fun updateShelf(id: Long, name: String, description: String?, books: List<Long>) = write({
+        update("shelves", ContentValues().apply { put("name", name); if (description != null) { put("description", description); putNull("description_html") }; putNull("detail_at") }, "id = ?", arrayOf(id.toString()))
         delete("shelf_books", "shelf_id = ?", arrayOf(id.toString()))
         books.forEachIndexed { i, b -> insert("shelf_books", null, ContentValues().apply { put("shelf_id", id); put("book_id", b); put("pos", i) }) }
     }, Op.UpdateShelf(id, name, description, books))
@@ -823,9 +930,12 @@ class Wiki(
 
     /** Drops this account's data on this device (logout). */
     fun wipe(context: Context) {
+        images.clear()
         db.close()
         context.deleteDatabase("wiki_${account.id}.db")
-        images.clear()
+        drafts.wipe()
+        java.io.File(context.cacheDir, "attachments").deleteRecursively()
+        java.io.File(context.cacheDir, "exports").deleteRecursively()
     }
 
     private fun shelf(c: android.database.Cursor) = Shelf(c.getLong(c.getColumnIndexOrThrow("id")), c.str("name").orEmpty(), c.str("description").orEmpty(), c.str("description_html"), c.str("cover"), tagsFrom(c.str("tags")))

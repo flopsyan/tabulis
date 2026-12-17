@@ -71,6 +71,8 @@ fun EntityFormScreen(route: EntityFormRoute) {
     var description by rememberSaveable { mutableStateOf("") }
     val selected = remember { mutableStateListOf<Long>() }
     var loaded by remember { mutableStateOf(!editing) }
+    var originalDescription by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
     val allBooks = rememberWiki { books() }
 
     LaunchedEffect(route) {
@@ -83,6 +85,7 @@ fun EntityFormScreen(route: EntityFormRoute) {
                 "chapter" -> wiki.chapter(route.id)?.let { name = it.name; description = it.descriptionHtml?.let(Html::plainText) ?: it.description }
             }
         }
+        originalDescription = description
         loaded = true
     }
 
@@ -94,19 +97,21 @@ fun EntityFormScreen(route: EntityFormRoute) {
 
     fun save() {
         val n = name.trim()
-        if (n.isEmpty()) return
+        if (n.isEmpty() || saving) return
+        saving = true
         scope.launch {
-            val d = description.trim()
+            // Unchanged: send nothing, so a formatted description on the server stays as it is.
+            val d = description.trim().takeIf { !editing || it != originalDescription.trim() }
             when (route.type) {
                 "bookshelf" -> if (editing) {
                     wiki.updateShelf(route.id, n, d, selected.toList()); nav.back()
-                } else nav.replace(ShelfRoute(wiki.createShelf(n, d, selected.toList())))
+                } else nav.replace(ShelfRoute(wiki.createShelf(n, d.orEmpty(), selected.toList())))
                 "book" -> if (editing) {
                     wiki.updateBook(route.id, n, d); nav.back()
-                } else nav.replace(BookRoute(wiki.createBook(n, d)))
+                } else nav.replace(BookRoute(wiki.createBook(n, d.orEmpty())))
                 else -> if (editing) {
                     wiki.updateChapter(route.id, n, d); nav.back()
-                } else nav.replace(ChapterRoute(wiki.createChapter(route.parentId, n, d)))
+                } else nav.replace(ChapterRoute(wiki.createChapter(route.parentId, n, d.orEmpty())))
             }
         }
     }
@@ -147,7 +152,7 @@ fun EntityFormScreen(route: EntityFormRoute) {
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                         TextBtn(s["common.cancel"]) { nav.back() }
-                        PrimaryButton(s["common.save"], enabled = name.isNotBlank()) { save() }
+                        PrimaryButton(s["common.save"], enabled = name.isNotBlank() && !saving) { save() }
                     }
                 }
             }

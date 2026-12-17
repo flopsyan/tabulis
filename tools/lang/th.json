@@ -57,5 +57,7 @@
   "app.theme_system": "ตามอุปกรณ์",
   "app.token_rejected": "เซิร์ฟเวอร์ปฏิเสธโทเค็น",
   "app.token_where": "สร้างโทเค็นใน BookStack ที่ :account, :security",
-  "app.token_wrong": "Token ID หรือรหัสลับไม่ถูกต้อง"
+  "app.token_wrong": "Token ID หรือรหัสลับไม่ถูกต้อง",
+  "app.discard": "ละทิ้ง",
+  "app.remove_server_pending": "ลบ :name และการเปลี่ยนแปลงที่ยังไม่ได้ส่ง :count รายการออกจากอุปกรณ์นี้|ลบ :name และการเปลี่ยนแปลงที่ยังไม่ได้ส่ง :count รายการออกจากอุปกรณ์นี้"
 }

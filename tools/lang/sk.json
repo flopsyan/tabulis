@@ -57,5 +57,7 @@
   "app.theme_system": "Podľa zariadenia",
   "app.token_rejected": "Server token odmietol.",
   "app.token_where": "Token vytvoríte v BookStacku v časti :account, :security.",
-  "app.token_wrong": "Token ID alebo tajný kľúč je nesprávny."
+  "app.token_wrong": "Token ID alebo tajný kľúč je nesprávny.",
+  "app.discard": "Zahodiť",
+  "app.remove_server_pending": "Odstráni :name a :count neodoslanú zmenu z tohto zariadenia.|Odstráni :name a neodoslané zmeny (:count) z tohto zariadenia."
 }

@@ -57,5 +57,7 @@
   "app.theme_system": "Gailuaren ezarpena",
   "app.token_rejected": "Zerbitzariak tokena baztertu du.",
   "app.token_where": "Sortu tokena BookStack-en, :account, :security atalean.",
-  "app.token_wrong": "Tokenaren IDa edo sekretua okerra da."
+  "app.token_wrong": "Tokenaren IDa edo sekretua okerra da.",
+  "app.discard": "Baztertu",
+  "app.remove_server_pending": "Gailu honetatik :name eta bidali gabeko :count aldaketa kentzen ditu.|Gailu honetatik :name eta bidali gabeko :count aldaketa kentzen ditu."
 }

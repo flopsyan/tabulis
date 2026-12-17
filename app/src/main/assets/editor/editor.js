@@ -45,7 +45,8 @@
     if (history[at] === html) return;
     history = history.slice(0, at + 1);
     history.push(html);
-    if (history.length > 100) history.shift();
+    // Whole-document snapshots; a long page times 100 would strain the renderer.
+    if (history.length > 30) history.shift();
     at = history.length - 1;
   }
 

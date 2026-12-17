@@ -57,5 +57,7 @@
   "app.theme_system": "Ierīces iestatījums",
   "app.token_rejected": "Serveris noraidīja žetonu.",
   "app.token_where": "Izveidojiet žetonu BookStack sadaļā :account, :security.",
-  "app.token_wrong": "Žetona ID vai noslēpums nav pareizs."
+  "app.token_wrong": "Žetona ID vai noslēpums nav pareizs.",
+  "app.discard": "Atmest",
+  "app.remove_server_pending": "Noņem :name un :count nenosūtītu izmaiņu no šīs ierīces.|Noņem :name un nenosūtītās izmaiņas (:count) no šīs ierīces."
 }

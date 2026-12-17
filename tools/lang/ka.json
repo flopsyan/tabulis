@@ -57,5 +57,7 @@
   "app.theme_system": "მოწყობილობის პარამეტრი",
   "app.token_rejected": "სერვერმა ტოკენი უარყო.",
   "app.token_where": "შექმენით ტოკენი BookStack-ში: :account, :security.",
-  "app.token_wrong": "ტოკენის ID ან საიდუმლო არასწორია."
+  "app.token_wrong": "ტოკენის ID ან საიდუმლო არასწორია.",
+  "app.discard": "გაუქმება",
+  "app.remove_server_pending": "შლის :name-ს და გაუგზავნელ :count ცვლილებას ამ მოწყობილობიდან.|შლის :name-ს და გაუგზავნელ :count ცვლილებას ამ მოწყობილობიდან."
 }

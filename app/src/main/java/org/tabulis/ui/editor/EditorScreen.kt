@@ -68,6 +68,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.tabulis.R
+import org.tabulis.data.Draft
+import org.tabulis.data.Drafts
 import org.tabulis.data.Page
 import org.tabulis.data.TagDto
 import org.tabulis.i18n.LocalStrings
@@ -88,7 +90,7 @@ import java.io.File
 import java.util.UUID
 
 /** Images picked in the editor are named tabulis-image:<key> until saving turns them into data URIs, which BookStack stores as gallery images. */
-const val IMAGE_SCHEME = "tabulis-image:"
+const val IMAGE_SCHEME = Drafts.IMAGE_SCHEME
 
 /**
  * Edit or create a page. Markdown pages get the Markdown editor; HTML pages ([EditorRoute.wysiwyg])
@@ -104,7 +106,7 @@ fun EditorScreen(route: EditorRoute) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val wiki = nav.wiki
-    val drafts = remember(wiki) { Drafts(context, wiki.account.id) }
+    val drafts = wiki.drafts
     val draftKey = if (route.pageId != 0L) "page_${wiki.current(route.pageId)}" else "new_${route.bookId}_${route.chapterId}"
 
     var loaded by remember { mutableStateOf(false) }
@@ -132,6 +134,8 @@ fun EditorScreen(route: EditorRoute) {
         val base = Draft(page?.name.orEmpty(), if (page == null) "" else if (page.isMarkdown) page.markdown.orEmpty() else page.rawHtml ?: page.html.orEmpty(), page?.tags.orEmpty())
         original = base
         val draft = withContext(Dispatchers.IO) { drafts.load(draftKey) }
+        // A restored draft is checked against the version it was written on, not today's.
+        if (page != null && draft != null && draft.baseRev >= 0) start = page.copy(revisionCount = draft.baseRev, markdown = draft.baseMarkdown, rawHtml = draft.baseHtml)
         val use = draft ?: base
         title.setTextAndPlaceCursorAtEnd(use.name)
         content.setTextAndPlaceCursorAtEnd(use.text)
@@ -144,7 +148,10 @@ fun EditorScreen(route: EditorRoute) {
     }
 
     fun currentText(): String = if (markdown) content.text.toString() else html.current ?: html.initial
-    fun currentDraft() = Draft(title.text.toString(), currentText(), tags.toList(), images.toMap())
+    fun currentDraft() = Draft(
+        title.text.toString(), currentText(), tags.toList(), images.toMap(),
+        baseRev = start?.revisionCount ?: -1, baseMarkdown = start?.markdown, baseHtml = start?.rawHtml ?: start?.html,
+    )
     fun dirty() = loaded && currentDraft().let { it.name != original.name || it.text != original.text || it.tags != original.tags }
 
     // A copy on disk a second after each change.
@@ -177,13 +184,14 @@ fun EditorScreen(route: EditorRoute) {
         saving = true
         closing = true
         scope.launch {
-            val raw = if (markdown) content.text.toString() else html.finalHtml()
-            val text = withContext(Dispatchers.IO) { inlineImages(raw, drafts.imageDir, images) }
+            // Pictures stay tabulis-image:<key> here; the outbox turns them into data only when sending.
+            val text = if (markdown) content.text.toString() else html.finalHtml()
+            val pictures = images.filterKeys { text.contains(IMAGE_SCHEME + it) }
             val tagList = tags.filter { it.name.isNotBlank() }.map { TagDto(it.name.trim(), it.value.trim()) }
             val p = start
             if (p == null) {
-                val id = wiki.createPage(route.bookId, route.chapterId.takeIf { it != 0L }, name, if (markdown) text else null, if (markdown) null else text, tagList)
-                withContext(Dispatchers.IO) { drafts.delete(draftKey) }
+                val id = wiki.createPage(route.bookId, route.chapterId.takeIf { it != 0L }, name, if (markdown) text else null, if (markdown) null else text, tagList, pictures)
+                withContext(Dispatchers.IO) { drafts.delete(draftKey, keepImages = true) }
                 nav.replace(PageRoute(id))
             } else {
                 wiki.updatePage(
@@ -193,14 +201,17 @@ fun EditorScreen(route: EditorRoute) {
                     html = if (markdown) null else text,
                     tags = tagList.takeIf { it != p.tags },
                     base = p,
+                    images = pictures,
                 )
-                withContext(Dispatchers.IO) { drafts.delete(draftKey) }
+                withContext(Dispatchers.IO) { drafts.delete(draftKey, keepImages = true) }
                 nav.back()
             }
         }
     }
 
-    BackHandler(enabled = loaded && !saving) {
+    // While saving, back is swallowed: leaving would cancel the save halfway.
+    BackHandler(enabled = loaded) {
+        if (saving) return@BackHandler
         if (dirty()) confirmDiscard = true else nav.back()
     }
 
@@ -375,7 +386,8 @@ private fun importImage(context: android.content.Context, uri: Uri, dir: File): 
     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
     val key = UUID.randomUUID().toString()
     dir.mkdirs()
-    if (mime == "image/gif" || mime == "image/png" && bytes.size < 2_000_000) {
+    // Small PNGs (screenshots) stay sharp; bigger ones would trip a proxy's upload limit, so they become JPEG.
+    if (mime == "image/gif" || mime == "image/png" && bytes.size < 700_000) {
         File(dir, key).writeBytes(bytes)
         return key to mime
     }
@@ -407,17 +419,4 @@ private fun rotateByExif(context: android.content.Context, uri: Uri, bitmap: Bit
     if (degrees == 0f) return bitmap
     val m = android.graphics.Matrix().apply { postRotate(degrees) }
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
-}
-
-/** tabulis-image:<key> becomes a data URI; BookStack turns those into gallery images on save. */
-fun inlineImages(text: String, dir: File, images: Map<String, String>): String {
-    var out = text
-    for ((key, mime) in images) {
-        val ref = IMAGE_SCHEME + key
-        if (!out.contains(ref)) continue
-        val file = File(dir, key)
-        if (!file.exists()) continue
-        out = out.replace(ref, "data:$mime;base64," + Base64.encodeToString(file.readBytes(), Base64.NO_WRAP))
-    }
-    return out
 }

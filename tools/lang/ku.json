@@ -57,5 +57,7 @@
   "app.theme_system": "ڕێکخستنی ئامێر",
   "app.token_rejected": "سێرڤەرەکە تۆکنەکەی ڕەتکردەوە.",
   "app.token_where": "تۆکنەکە لە BookStack لە :account، :security دروست بکە.",
-  "app.token_wrong": "ناسنامەی تۆکن یان نهێنییەکە هەڵەیە."
+  "app.token_wrong": "ناسنامەی تۆکن یان نهێنییەکە هەڵەیە.",
+  "app.discard": "فڕێدان",
+  "app.remove_server_pending": ":name و :count گۆڕانکاری نەنێردراو لەم ئامێرە لادەبات.|:name و :count گۆڕانکاری نەنێردراو لەم ئامێرە لادەبات."
 }

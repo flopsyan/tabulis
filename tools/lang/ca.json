@@ -57,5 +57,7 @@
   "app.theme_system": "Configuració del dispositiu",
   "app.token_rejected": "El servidor ha rebutjat el testimoni.",
   "app.token_where": "Creeu el testimoni a BookStack a :account, :security.",
-  "app.token_wrong": "L’identificador o el secret del testimoni no són correctes."
+  "app.token_wrong": "L’identificador o el secret del testimoni no són correctes.",
+  "app.discard": "Descarta",
+  "app.remove_server_pending": "Elimina :name i :count canvi no enviat d’aquest dispositiu.|Elimina :name i :count canvis no enviats d’aquest dispositiu."
 }

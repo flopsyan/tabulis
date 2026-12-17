@@ -38,12 +38,17 @@ data class ServerColors(
  * missing page is, and the public manifest still has the main colour.
  */
 object ServerTheme {
-    suspend fun fetch(http: OkHttpClient, baseUrl: String): ServerColors = withContext(Dispatchers.IO) {
+    /** Null when the server did not answer at all, so stored colours survive a start without network. */
+    suspend fun fetch(http: OkHttpClient, baseUrl: String): ServerColors? = withContext(Dispatchers.IO) {
+        var answered = false
         for (path in listOf("/login", "/tabulis-theme-probe")) {
             val html = text(http, baseUrl + path) ?: continue
+            answered = true
             parse(html)?.let { return@withContext it }
         }
-        val manifest = text(http, "$baseUrl/manifest.json")?.let { runCatching { AppJson.decodeFromString(Manifest.serializer(), it) }.getOrNull() }
+        val manifestText = text(http, "$baseUrl/manifest.json")
+        if (manifestText == null && !answered) return@withContext null
+        val manifest = manifestText?.let { runCatching { AppJson.decodeFromString(Manifest.serializer(), it) }.getOrNull() }
         val primary = manifest?.themeColor?.let(::parseColor)
         if (primary != null) ServerColors(light = ServerColors.DEFAULT_LIGHT.copy(primary = primary)) else ServerColors()
     }

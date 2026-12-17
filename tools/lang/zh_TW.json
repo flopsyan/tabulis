@@ -57,5 +57,7 @@
   "app.theme_system": "依照裝置",
   "app.token_rejected": "伺服器拒絕了此權杖。",
   "app.token_where": "請在 BookStack 的 :account、:security 中建立權杖。",
-  "app.token_wrong": "權杖 ID 或密碼錯誤。"
+  "app.token_wrong": "權杖 ID 或密碼錯誤。",
+  "app.discard": "捨棄",
+  "app.remove_server_pending": "從此裝置移除 :name 及 :count 項未傳送的變更。|從此裝置移除 :name 及 :count 項未傳送的變更。"
 }

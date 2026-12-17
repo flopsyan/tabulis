@@ -57,5 +57,7 @@
   "app.theme_system": "Gosodiad y ddyfais",
   "app.token_rejected": "Gwrthododd y gweinydd y tocyn.",
   "app.token_where": "Crëwch y tocyn yn BookStack o dan :account, :security.",
-  "app.token_wrong": "Mae ID y tocyn neu'r gyfrinach yn anghywir."
+  "app.token_wrong": "Mae ID y tocyn neu'r gyfrinach yn anghywir.",
+  "app.discard": "Gwaredu",
+  "app.remove_server_pending": "Yn tynnu :name a :count newid heb ei anfon o'r ddyfais hon.|Yn tynnu :name a'r newidiadau heb eu hanfon (:count) o'r ddyfais hon."
 }

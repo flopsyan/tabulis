@@ -57,5 +57,7 @@
   "app.theme_system": "Ustawienie urządzenia",
   "app.token_rejected": "Serwer odrzucił token.",
   "app.token_where": "Utwórz token w BookStack w sekcji :account, :security.",
-  "app.token_wrong": "Token ID lub sekret jest nieprawidłowy."
+  "app.token_wrong": "Token ID lub sekret jest nieprawidłowy.",
+  "app.discard": "Odrzuć",
+  "app.remove_server_pending": "Usuwa :name i :count niewysłaną zmianę z tego urządzenia.|Usuwa :name i niewysłane zmiany (:count) z tego urządzenia."
 }

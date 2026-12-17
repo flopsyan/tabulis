@@ -57,5 +57,7 @@
   "app.theme_system": "Според устройството",
   "app.token_rejected": "Сървърът отхвърли маркера.",
   "app.token_where": "Създайте маркера в BookStack в :account, :security.",
-  "app.token_wrong": "Номерът или тайната на маркера са грешни."
+  "app.token_wrong": "Номерът или тайната на маркера са грешни.",
+  "app.discard": "Отхвърли",
+  "app.remove_server_pending": "Премахва :name и :count неизпратена промяна от това устройство.|Премахва :name и :count неизпратени промени от това устройство."
 }

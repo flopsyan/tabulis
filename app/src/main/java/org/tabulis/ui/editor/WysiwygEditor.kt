@@ -128,6 +128,12 @@ fun WysiwygEditor(state: WysiwygState, imageDir: File, onImage: () -> Unit, onLi
                         }
 
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+
+                        override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                            (view.parent as? ViewGroup)?.removeView(view)
+                            view.destroy()
+                            return true
+                        }
                     }
                     val doc = PageDocument.editor(context, Html.forEditor(state.current ?: state.initial), palette, bs.onPrimary.toArgb().toLong() and 0xFFFFFFFFL, bs.dark, s)
                     loadDataWithBaseURL(wiki.account.baseUrl + "/", doc, "text/html", "utf-8", null)

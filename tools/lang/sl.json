@@ -57,5 +57,7 @@
   "app.theme_system": "Nastavitev naprave",
   "app.token_rejected": "Strežnik je zavrnil žeton.",
   "app.token_where": "Žeton ustvarite v BookStacku pod :account, :security.",
-  "app.token_wrong": "ID žetona ali skrivnost ni pravilna."
+  "app.token_wrong": "ID žetona ali skrivnost ni pravilna.",
+  "app.discard": "Zavrzi",
+  "app.remove_server_pending": "Odstrani :name in :count neposlano spremembo s te naprave.|Odstrani :name in neposlane spremembe (:count) s te naprave."
 }

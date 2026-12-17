@@ -57,5 +57,7 @@
   "app.theme_system": "Configuración del dispositivo",
   "app.token_rejected": "El servidor rechazó el token.",
   "app.token_where": "Cree el token en BookStack en :account, :security.",
-  "app.token_wrong": "El ID o la clave del token no son correctos."
+  "app.token_wrong": "El ID o la clave del token no son correctos.",
+  "app.discard": "Descartar",
+  "app.remove_server_pending": "Quita :name y :count cambio sin enviar de este dispositivo.|Quita :name y :count cambios sin enviar de este dispositivo."
 }

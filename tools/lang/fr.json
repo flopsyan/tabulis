@@ -57,5 +57,7 @@
   "app.theme_system": "Réglage de l'appareil",
   "app.token_rejected": "Le serveur a refusé le jeton.",
   "app.token_where": "Créez le jeton dans BookStack sous :account, :security.",
-  "app.token_wrong": "L'ID du jeton ou le secret est incorrect."
+  "app.token_wrong": "L'ID du jeton ou le secret est incorrect.",
+  "app.discard": "Abandonner",
+  "app.remove_server_pending": "Supprime :name et :count modification non envoyée de cet appareil.|Supprime :name et :count modifications non envoyées de cet appareil."
 }

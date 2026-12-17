@@ -14,9 +14,9 @@ class ImageStore(private val dir: File, private val db: Db, private val api: Boo
     }
 
     /** From disk, else from the server (and then kept). Null when it is not an image or too big. */
-    suspend fun get(url: String): Pair<File, String>? {
+    suspend fun get(url: String, paced: Boolean = false): Pair<File, String>? {
         cached(url)?.let { return it }
-        val (bytes, mime) = api.imageBytes(url) ?: return null
+        val (bytes, mime) = api.imageBytes(url, paced) ?: return null
         if (bytes.size > MAX_BYTES) return null
         dir.mkdirs()
         val name = sha1(url)

@@ -57,5 +57,7 @@
   "app.theme_system": "تنظیمات دستگاه",
   "app.token_rejected": "سرور توکن را رد کرد.",
   "app.token_where": "توکن را در BookStack در بخش :account، :security بسازید.",
-  "app.token_wrong": "شناسه یا رمز توکن اشتباه است."
+  "app.token_wrong": "شناسه یا رمز توکن اشتباه است.",
+  "app.discard": "کنار گذاشتن",
+  "app.remove_server_pending": ":name و :count تغییر ارسال\u200cنشده را از این دستگاه حذف می\u200cکند.|:name و :count تغییر ارسال\u200cنشده را از این دستگاه حذف می\u200cکند."
 }

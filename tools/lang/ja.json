@@ -57,5 +57,7 @@
   "app.theme_system": "端末の設定",
   "app.token_rejected": "サーバーがトークンを拒否しました。",
   "app.token_where": "トークンはBookStackの :account、:security で作成します。",
-  "app.token_wrong": "トークンIDまたはシークレットが正しくありません。"
+  "app.token_wrong": "トークンIDまたはシークレットが正しくありません。",
+  "app.discard": "破棄",
+  "app.remove_server_pending": ":nameと未送信の変更:count件をこの端末から削除します。|:nameと未送信の変更:count件をこの端末から削除します。"
 }

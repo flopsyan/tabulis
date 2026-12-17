@@ -57,5 +57,7 @@
   "app.theme_system": "ডিভাইসের সেটিং",
   "app.token_rejected": "সার্ভার টোকেনটি প্রত্যাখ্যান করেছে।",
   "app.token_where": "BookStack-এ :account, :security-এর অধীনে টোকেন তৈরি করুন।",
-  "app.token_wrong": "টোকেন ID বা সিক্রেট ভুল।"
+  "app.token_wrong": "টোকেন ID বা সিক্রেট ভুল।",
+  "app.discard": "বাতিল করুন",
+  "app.remove_server_pending": "এই ডিভাইস থেকে :name এবং :countটি অপ্রেরিত পরিবর্তন সরিয়ে দেয়।|এই ডিভাইস থেকে :name এবং :countটি অপ্রেরিত পরিবর্তন সরিয়ে দেয়।"
 }

@@ -57,5 +57,7 @@
   "app.theme_system": "Pagal įrenginį",
   "app.token_rejected": "Serveris atmetė prieigos raktą.",
   "app.token_where": "Prieigos raktą sukurkite BookStack skiltyje :account, :security.",
-  "app.token_wrong": "Neteisingas prieigos rakto ID arba slėpinys."
+  "app.token_wrong": "Neteisingas prieigos rakto ID arba slėpinys.",
+  "app.discard": "Atmesti",
+  "app.remove_server_pending": "Pašalina :name ir :count neišsiųstą pakeitimą iš šio įrenginio.|Pašalina :name ir neišsiųstus pakeitimus (:count) iš šio įrenginio."
 }

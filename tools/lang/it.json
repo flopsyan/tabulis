@@ -57,5 +57,7 @@
   "app.theme_system": "Impostazione del dispositivo",
   "app.token_rejected": "Il server ha rifiutato il token.",
   "app.token_where": "Crea il token in BookStack in :account, :security.",
-  "app.token_wrong": "ID del token o chiave segreta errati."
+  "app.token_wrong": "ID del token o chiave segreta errati.",
+  "app.discard": "Scarta",
+  "app.remove_server_pending": "Rimuove :name e :count modifica non inviata da questo dispositivo.|Rimuove :name e :count modifiche non inviate da questo dispositivo."
 }

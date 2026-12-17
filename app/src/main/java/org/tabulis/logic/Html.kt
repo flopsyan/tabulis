@@ -7,6 +7,7 @@ import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.safety.Safelist
 
 object Html {
     private val extensions = listOf(TablesExtension.create(), StrikethroughExtension.create(), TaskListItemsExtension.create())
@@ -23,36 +24,48 @@ object Html {
     fun imageUrls(html: String, baseUrl: String): List<String> =
         Jsoup.parse(html, "$baseUrl/").select("img[src]").map { it.absUrl("src") }.filter { it.startsWith("http") }.distinct()
 
+    /** What a wiki page may contain in the reader; anything else (scripts, handlers, odd URL schemes) is dropped. */
+    private val readerSafelist: Safelist = Safelist.relaxed()
+        .addTags("details", "summary", "hr", "s", "del", "ins", "mark", "figure", "figcaption", "section", "iframe", "video", "audio", "source", "input", "label", "abbr", "kbd", "samp", "var")
+        .addAttributes(":all", "class", "id", "style", "dir", "lang", "title", "align")
+        .addAttributes("a", "target", "rel", "name", "data-mention-user-id")
+        .addAttributes("div", "drawio-diagram")
+        .addAttributes("img", "loading")
+        .addAttributes("iframe", "src", "width", "height", "allow", "allowfullscreen", "frameborder")
+        .addAttributes("video", "src", "controls", "poster", "width", "height")
+        .addAttributes("audio", "src", "controls")
+        .addAttributes("source", "src", "type")
+        .addAttributes("input", "type", "checked", "disabled")
+        .addAttributes("details", "open")
+        .addProtocols("img", "src", "http", "https", "data", "tabulis-image")
+        .addProtocols("iframe", "src", "http", "https")
+        .addProtocols("video", "src", "http", "https")
+        .addProtocols("audio", "src", "http", "https")
+        .addProtocols("source", "src", "http", "https")
+        .preserveRelativeLinks(true)
+
     /**
      * Page HTML for the reader. BookStack filters scripts when it renders, but the API hands out
-     * what was stored, so anything that runs code goes here.
+     * what was stored, so it goes through an allow list here.
      */
-    fun forReader(html: String): String {
-        val doc = Jsoup.parseBodyFragment(html)
-        doc.select("script, object, embed, base, meta, link, form, applet").remove()
-        for (el in doc.getAllElements()) {
-            for (attr in el.attributes().asList()) {
-                val key = attr.key.lowercase()
-                val value = attr.value.trim().lowercase()
-                if (key.startsWith("on")) el.removeAttr(attr.key)
-                else if ((key == "href" || key == "src" || key == "action" || key == "formaction") && value.startsWith("javascript:")) el.removeAttr(attr.key)
-            }
-        }
-        doc.select("iframe").forEach { f ->
-            val src = f.attr("src")
-            if (!src.startsWith("https://") && !src.startsWith("http://")) f.remove() else f.attr("sandbox", "allow-scripts allow-same-origin allow-popups")
-        }
+    fun forReader(html: String, baseUri: String = "https://wiki.invalid/"): String {
+        val clean = Jsoup.clean(html, baseUri, readerSafelist, Document.OutputSettings().prettyPrint(false))
+        val doc = Jsoup.parseBodyFragment(clean)
+        doc.select("iframe").forEach { it.attr("sandbox", "allow-scripts allow-same-origin allow-popups") }
         doc.select("input").forEach { it.attr("disabled", "disabled") }
+        doc.outputSettings().prettyPrint(false)
         return doc.body().html()
     }
 
     /** Page HTML for the rich text editor: nothing that runs code, everything else as stored. */
     fun forEditor(html: String): String {
         val doc = Jsoup.parseBodyFragment(html)
-        doc.select("script").remove()
+        doc.select("script, base").remove()
         for (el in doc.getAllElements()) {
             for (attr in el.attributes().asList()) {
-                if (attr.key.lowercase().startsWith("on") || attr.value.trim().lowercase().startsWith("javascript:")) el.removeAttr(attr.key)
+                // srcdoc would run its own document next to the editor's bridge.
+                val key = attr.key.lowercase()
+                if (key.startsWith("on") || key == "srcdoc" || attr.value.trim().lowercase().replace(Regex("\\s"), "").startsWith("javascript:")) el.removeAttr(attr.key)
             }
         }
         doc.outputSettings().prettyPrint(false)
@@ -66,4 +79,13 @@ object Html {
         }.filter { it.third.isNotBlank() }
 
     fun parse(html: String): Document = Jsoup.parseBodyFragment(html)
+
+    /** One top-level block per line, so the line merge sees blocks even where the editor put none apart. */
+    fun blockLines(html: String): String {
+        val doc = Jsoup.parseBodyFragment(html)
+        doc.outputSettings().prettyPrint(false)
+        return doc.body().childNodes()
+            .filter { !(it is org.jsoup.nodes.TextNode && it.isBlank) }
+            .joinToString("\n") { it.outerHtml() }
+    }
 }

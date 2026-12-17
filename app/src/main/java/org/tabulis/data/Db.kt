@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
 
 /** One database per account: the server's tree, page content for offline use, and the outbox. */
-class Db(context: Context, accountId: String) : SQLiteOpenHelper(context, "wiki_$accountId.db", null, 1) {
+class Db(context: Context, accountId: String) : SQLiteOpenHelper(context, "wiki_$accountId.db", null, 2) {
     override fun onConfigure(db: SQLiteDatabase) {
         db.enableWriteAheadLogging()
     }
@@ -24,7 +24,7 @@ class Db(context: Context, accountId: String) : SQLiteOpenHelper(context, "wiki_
                 // The content and the revision it belongs to; html is what BookStack renders, raw_html keeps includes.
                 "html TEXT, raw_html TEXT, markdown TEXT, tags TEXT, comments TEXT, created_by TEXT, updated_by TEXT, content_rev INTEGER, content_at TEXT, " +
                 // local = 1: an edit waits in the outbox, so a sync must not overwrite the content.
-                "local INTEGER DEFAULT 0)",
+                "local INTEGER DEFAULT 0, images_rev INTEGER)",
         )
         db.execSQL("CREATE INDEX pages_book ON pages(book_id, chapter_id)")
         db.execSQL("CREATE INDEX chapters_book ON chapters(book_id)")
@@ -39,7 +39,10 @@ class Db(context: Context, accountId: String) : SQLiteOpenHelper(context, "wiki_
         db.execSQL("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // 2: the revision whose pictures are stored, so a sync skips pages already done.
+        if (oldVersion < 2) db.execSQL("ALTER TABLE pages ADD COLUMN images_rev INTEGER")
+    }
 
     fun meta(key: String): String? = readableDatabase.rawQuery("SELECT value FROM meta WHERE key = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getString(0) else null }
 

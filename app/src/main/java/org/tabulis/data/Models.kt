@@ -218,6 +218,10 @@ data class AttachmentRead(
     val content: String = "",
 )
 
+/** Something just created, as a list answers it; for finding a create that went out but whose answer was lost. */
+@Serializable
+data class CreatedItem(val id: Long, val name: String = "", @SerialName("created_at") val createdAt: String = "")
+
 @Serializable
 data class CreatedId(val id: Long, val slug: String = "", @SerialName("updated_at") val updatedAt: String = "", @SerialName("revision_count") val revisionCount: Int = 0)
 

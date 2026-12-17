@@ -57,5 +57,7 @@
   "app.theme_system": "إعداد الجهاز",
   "app.token_rejected": "رفض الخادم الرمز.",
   "app.token_where": "أنشئ الرمز في BookStack ضمن :account، :security.",
-  "app.token_wrong": "معرّف الرمز أو الرمز السري غير صحيح."
+  "app.token_wrong": "معرّف الرمز أو الرمز السري غير صحيح.",
+  "app.discard": "تجاهل",
+  "app.remove_server_pending": "يزيل :name و:count تغيير غير مرسل من هذا الجهاز.|يزيل :name والتغييرات غير المرسلة (:count) من هذا الجهاز."
 }

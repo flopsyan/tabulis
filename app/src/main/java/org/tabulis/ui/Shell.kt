@@ -136,6 +136,13 @@ private fun WikiShell(account: Account, wiki: Wiki, s: Strings) {
         wiki.requestSync()
     }
     LaunchedEffect(wiki) {
+        // What happened while nobody looked (background sync, another account) first.
+        wiki.takeStoredEvents().forEach { e ->
+            when (e) {
+                is WikiEvent.ConflictCopy -> toaster.show(s.f("app.conflict_saved_copy", "name" to e.name))
+                is WikiEvent.Rejected -> toaster.show(if (e.name.isBlank()) s["errors.error_occurred"] else s.f("app.change_rejected", "message" to e.name), error = true)
+            }
+        }
         wiki.events.collect { e ->
             when (e) {
                 is WikiEvent.ConflictCopy -> toaster.show(s.f("app.conflict_saved_copy", "name" to e.name))

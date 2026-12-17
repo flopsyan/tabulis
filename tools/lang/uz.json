@@ -57,5 +57,7 @@
   "app.theme_system": "Qurilma sozlamasi",
   "app.token_rejected": "Server tokenni rad etdi.",
   "app.token_where": "Tokenni BookStack’da :account, :security bo‘limida yarating.",
-  "app.token_wrong": "Token ID yoki siri noto‘g‘ri."
+  "app.token_wrong": "Token ID yoki siri noto‘g‘ri.",
+  "app.discard": "Tashlash",
+  "app.remove_server_pending": ":name va yuborilmagan :count ta o‘zgarishni shu qurilmadan o‘chiradi.|:name va yuborilmagan :count ta o‘zgarishni shu qurilmadan o‘chiradi."
 }

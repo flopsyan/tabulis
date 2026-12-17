@@ -57,5 +57,7 @@
   "app.theme_system": "Stilling tækis",
   "app.token_rejected": "Netþjónninn hafnaði tókanum.",
   "app.token_where": "Búðu til tókann í BookStack undir :account, :security.",
-  "app.token_wrong": "Númer tóka eða leyndarmál er rangt."
+  "app.token_wrong": "Númer tóka eða leyndarmál er rangt.",
+  "app.discard": "Henda",
+  "app.remove_server_pending": "Fjarlægir :name og :count ósenda breytingu af þessu tæki.|Fjarlægir :name og :count ósendar breytingar af þessu tæki."
 }

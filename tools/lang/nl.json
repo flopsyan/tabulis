@@ -57,5 +57,7 @@
   "app.theme_system": "Apparaatinstelling",
   "app.token_rejected": "De server heeft het token geweigerd.",
   "app.token_where": "Maak het token aan in BookStack onder :account, :security.",
-  "app.token_wrong": "Token-ID of geheime sleutel klopt niet."
+  "app.token_wrong": "Token-ID of geheime sleutel klopt niet.",
+  "app.discard": "Verwerpen",
+  "app.remove_server_pending": "Verwijdert :name en :count niet-verzonden wijziging van dit apparaat.|Verwijdert :name en :count niet-verzonden wijzigingen van dit apparaat."
 }

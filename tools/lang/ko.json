@@ -57,5 +57,7 @@
   "app.theme_system": "기기 설정",
   "app.token_rejected": "서버가 토큰을 거부했습니다.",
   "app.token_where": "BookStack의 :account, :security에서 토큰을 만드세요.",
-  "app.token_wrong": "토큰 ID 또는 암호가 올바르지 않습니다."
+  "app.token_wrong": "토큰 ID 또는 암호가 올바르지 않습니다.",
+  "app.discard": "버리기",
+  "app.remove_server_pending": ":name 및 미전송 변경 :count개를 이 기기에서 제거합니다.|:name 및 미전송 변경 :count개를 이 기기에서 제거합니다."
 }

@@ -57,5 +57,7 @@
   "app.theme_system": "הגדרת המכשיר",
   "app.token_rejected": "השרת דחה את האסימון.",
   "app.token_where": "יוצרים את האסימון ב-BookStack תחת :account, :security.",
-  "app.token_wrong": "ה-ID או הסוד של האסימון שגויים."
+  "app.token_wrong": "ה-ID או הסוד של האסימון שגויים.",
+  "app.discard": "בטל",
+  "app.remove_server_pending": "מסיר את :name ו-:count שינוי שלא נשלח מהמכשיר.|מסיר את :name ו-:count שינויים שלא נשלחו מהמכשיר."
 }

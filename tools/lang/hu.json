@@ -57,5 +57,7 @@
   "app.theme_system": "Eszköz beállítása",
   "app.token_rejected": "A szerver elutasította a kulcsot.",
   "app.token_where": "A kulcsot a BookStackben hozhatja létre itt: :account, :security.",
-  "app.token_wrong": "A kulcs azonosítója vagy titkos kódja hibás."
+  "app.token_wrong": "A kulcs azonosítója vagy titkos kódja hibás.",
+  "app.discard": "Elvetés",
+  "app.remove_server_pending": "Eltávolítja a(z) :name szervert és :count el nem küldött módosítást erről az eszközről.|Eltávolítja a(z) :name szervert és :count el nem küldött módosítást erről az eszközről."
 }

@@ -57,5 +57,7 @@
   "app.theme_system": "Theo thiết bị",
   "app.token_rejected": "Máy chủ đã từ chối token.",
   "app.token_where": "Tạo token trong BookStack tại :account, :security.",
-  "app.token_wrong": "Mã token hoặc mật khẩu không đúng."
+  "app.token_wrong": "Mã token hoặc mật khẩu không đúng.",
+  "app.discard": "Hủy bỏ",
+  "app.remove_server_pending": "Xóa :name và :count thay đổi chưa gửi khỏi thiết bị này.|Xóa :name và :count thay đổi chưa gửi khỏi thiết bị này."
 }

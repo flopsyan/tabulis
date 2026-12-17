@@ -57,5 +57,7 @@
   "app.theme_system": "跟随设备",
   "app.token_rejected": "服务器拒绝了该令牌。",
   "app.token_where": "请在 BookStack 的 :account、:security 中创建令牌。",
-  "app.token_wrong": "令牌 ID 或密钥错误。"
+  "app.token_wrong": "令牌 ID 或密钥错误。",
+  "app.discard": "放弃",
+  "app.remove_server_pending": "从此设备移除 :name 及 :count 项未发送的更改。|从此设备移除 :name 及 :count 项未发送的更改。"
 }

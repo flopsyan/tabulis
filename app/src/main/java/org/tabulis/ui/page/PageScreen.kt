@@ -150,13 +150,19 @@ fun PageScreen(id: Long, anchor: String) {
     ) {
         val p = page
         when {
-            p == null && missing -> EmptyText(s["errors.page_not_found"])
+            // Offline, a page not stored yet is not "not found".
+            p == null && missing && !status.offline -> EmptyText(s["errors.page_not_found"])
             p == null || !p.hasContent -> Centered {
                 if (status.offline) EmptyText(s["app.page_not_offline"]) else Spinner()
             }
             else -> {
-                val html = remember(p, attachments, neighbours, dark, s, palette) {
-                    PageDocument.build(context, p, palette, bs.onPrimary.toArgb().toLong() and 0xFFFFFFFFL, dark, s, attachments, neighbours ?: (null to null))
+                val onPrimary = bs.onPrimary.toArgb().toLong() and 0xFFFFFFFFL
+                val linkColor = bs.link.toArgb().toLong() and 0xFFFFFFFFL
+                // jsoup work off the main thread; a long page would otherwise stall the first frame.
+                val html by androidx.compose.runtime.produceState<String?>(null, p, attachments, neighbours, dark, s, palette) {
+                    value = withContext(Dispatchers.Default) {
+                        PageDocument.build(context, p, palette.copy(link = linkColor), onPrimary, dark, s, attachments, neighbours ?: (null to null))
+                    }
                 }
                 val baseUrl = account.baseUrl + "/link/" + p.id
                 AndroidView(
@@ -178,9 +184,12 @@ fun PageScreen(id: Long, anchor: String) {
                                 if (anchor.isNotBlank()) scrollTo(view, anchor) else if (scrollY > 0) view.scrollTo(0, scrollY)
                             },
                         )
-                        if (view.tag != html) {
-                            view.tag = html
-                            view.loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
+                        val doc = html ?: return@AndroidView
+                        if (view.tag != doc) {
+                            // A reload (attachments or neighbours arrived) keeps the reading position.
+                            if (view.tag != null) scrollY = view.scrollY
+                            view.tag = doc
+                            view.loadDataWithBaseURL(baseUrl, doc, "text/html", "utf-8", null)
                         }
                     },
                 )
@@ -297,6 +306,11 @@ private class ReaderClient(
 ) : WebViewClient() {
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         val url = request.url.toString()
+        // Pictures of an edit that has not gone out yet.
+        if (url.startsWith(org.tabulis.data.Drafts.IMAGE_SCHEME)) {
+            val f = File(wiki.drafts.imageDir, url.removePrefix(org.tabulis.data.Drafts.IMAGE_SCHEME))
+            return if (f.exists()) WebResourceResponse("image/jpeg", null, FileInputStream(f)) else null
+        }
         if (!url.startsWith("http")) return null
         val path = request.url.path.orEmpty().lowercase()
         val looksImage = request.requestHeaders["Accept"]?.startsWith("image/") == true ||
@@ -315,6 +329,13 @@ private class ReaderClient(
     }
 
     override fun onPageFinished(view: WebView, url: String?) = onFinished()
+
+    // A crashed or killed renderer takes only this view, not the app.
+    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+        (view.parent as? ViewGroup)?.removeView(view)
+        view.destroy()
+        return true
+    }
 }
 
 /** Where a tapped link leads: another wiki item in the app, an attachment, or the browser. */

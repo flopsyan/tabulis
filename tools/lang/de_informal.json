@@ -1,8 +1,19 @@
 {
-  "app.conflict_saved_copy": "Inzwischen im Web geändert. Deine Fassung steht als „:name“.",
+  "app.conflict_saved_copy": "Die Seite wurde inzwischen geändert, deine Fassung ist als „:name“ gespeichert.",
   "app.discard_changes_text": "Deine Änderungen an dieser Seite gehen verloren.",
   "app.needs_api_permission": "Deine Rolle braucht die Berechtigung „:permission“.",
   "app.no_api_permission": "Deine Rolle darf die API nicht nutzen.",
   "app.rate_limited": "Zu viele Anfragen, versuch es in einer Minute erneut.",
-  "app.token_where": "Den Token legst du in BookStack unter :account, :security an."
+  "app.token_where": "Den Token legst du in BookStack unter „:account“ > „:security“ an.",
+  "app.change_rejected": "Der Server hat deine Änderung an „:message“ abgelehnt.",
+  "app.show_secret": "Kennwort anzeigen",
+  "app.hide_secret": "Kennwort verbergen",
+  "app.token_wrong": "Token-ID oder Kennwort stimmt nicht.",
+  "entities.pages_md_editor": "Editor",
+  "entities.chapters_empty": "Dieses Kapitel enthält noch keine Seiten.",
+  "entities.shelves_create": "Neues Regal erstellen",
+  "entities.books_delete_confirmation": "Möchtest du dieses Buch wirklich löschen?",
+  "entities.chapters_delete_confirm": "Möchtest du dieses Kapitel wirklich löschen?",
+  "entities.pages_delete_confirm": "Möchtest du diese Seite wirklich löschen?",
+  "entities.shelves_delete_confirmation": "Möchtest du dieses Regal wirklich löschen?"
 }

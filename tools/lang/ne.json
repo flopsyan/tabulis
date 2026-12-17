@@ -57,5 +57,7 @@
   "app.theme_system": "उपकरणको सेटिङ",
   "app.token_rejected": "सर्भरले टोकन अस्वीकार गर्यो।",
   "app.token_where": "BookStack मा :account, :security अन्तर्गत टोकन बनाउनुहोस्।",
-  "app.token_wrong": "टोकन ID वा गोप्य जानकारी गलत छ।"
+  "app.token_wrong": "टोकन ID वा गोप्य जानकारी गलत छ।",
+  "app.discard": "त्याग्नुहोस्",
+  "app.remove_server_pending": "यस उपकरणबाट :name र :count नपठाइएको परिवर्तन हटाउँछ।|यस उपकरणबाट :name र :count नपठाइएका परिवर्तनहरू हटाउँछ।"
 }

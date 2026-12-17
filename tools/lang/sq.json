@@ -57,5 +57,7 @@
   "app.theme_system": "Sipas pajisjes",
   "app.token_rejected": "Serveri e refuzoi tokenin.",
   "app.token_where": "Krijojeni tokenin në BookStack te :account, :security.",
-  "app.token_wrong": "ID-ja ose sekreti i tokenit është i gabuar."
+  "app.token_wrong": "ID-ja ose sekreti i tokenit është i gabuar.",
+  "app.discard": "Hidhi tej",
+  "app.remove_server_pending": "Heq :name dhe :count ndryshim të pa dërguar nga kjo pajisje.|Heq :name dhe :count ndryshime të pa dërguara nga kjo pajisje."
 }

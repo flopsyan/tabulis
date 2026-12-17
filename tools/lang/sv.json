@@ -57,5 +57,7 @@
   "app.theme_system": "Enhetens inställning",
   "app.token_rejected": "Servern avvisade token.",
   "app.token_where": "Skapa token i BookStack under :account, :security.",
-  "app.token_wrong": "Token-ID eller hemlighet är fel."
+  "app.token_wrong": "Token-ID eller hemlighet är fel.",
+  "app.discard": "Förkasta",
+  "app.remove_server_pending": "Tar bort :name och :count osänd ändring från den här enheten.|Tar bort :name och :count osända ändringar från den här enheten."
 }

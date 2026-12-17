@@ -57,5 +57,7 @@
   "app.theme_system": "Enjamyň sazlamasy",
   "app.token_rejected": "Serwer tokeni ret etdi.",
   "app.token_where": "Tokeni BookStack-de :account, :security bölüminde dörediň.",
-  "app.token_wrong": "Token ID ýa-da gizlin açar nädogry."
+  "app.token_wrong": "Token ID ýa-da gizlin açar nädogry.",
+  "app.discard": "Ýatyr",
+  "app.remove_server_pending": "Bu enjamdan :name we ugradylmadyk :count üýtgetmäni aýyrýar.|Bu enjamdan :name we ugradylmadyk :count üýtgetmäni aýyrýar."
 }

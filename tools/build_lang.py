@@ -3,7 +3,7 @@
 
 Usage: build_lang.py <dir with BookStack's flattened <code>.json (see dump_bookstack_lang.php)>
 Keys are found in the Kotlin sources: BookStack's own (entities.books, ...) come from BookStack,
-app.* from tools/lang/<code>.json (which may also fill a key BookStack lacks). Only keys the app uses are written.
+app.* from tools/lang/<code>.json, which may also fill or correct a BookStack key. Only keys the app uses are written.
 """
 import json
 import pathlib
@@ -38,7 +38,8 @@ for code in codes:
     app = json.loads(app_file.read_text()) if app_file.exists() else {}
     data = {}
     for k in keys:
-        v = app.get(k) if k.startswith("app.") else bs.get(k) or app.get(k)
+        # tools/lang wins: it fills what BookStack lacks and corrects what it gets wrong.
+        v = app.get(k) if k.startswith("app.") else app.get(k) or bs.get(k)
         # Language names stay in their own language everywhere; a few are missing in BookStack.
         if k.startswith("settings.language_select."):
             v = en_bs.get(k) or en_app.get(k)

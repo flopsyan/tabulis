@@ -57,5 +57,7 @@
   "app.theme_system": "Ρύθμιση συσκευής",
   "app.token_rejected": "Ο διακομιστής απέρριψε το token.",
   "app.token_where": "Δημιουργήστε το token στο BookStack, στο :account, :security.",
-  "app.token_wrong": "Το Token ID ή το μυστικό είναι λάθος."
+  "app.token_wrong": "Το Token ID ή το μυστικό είναι λάθος.",
+  "app.discard": "Απόρριψη",
+  "app.remove_server_pending": "Αφαιρεί το :name και :count μη απεσταλμένη αλλαγή από αυτή τη συσκευή.|Αφαιρεί το :name και :count μη απεσταλμένες αλλαγές από αυτή τη συσκευή."
 }

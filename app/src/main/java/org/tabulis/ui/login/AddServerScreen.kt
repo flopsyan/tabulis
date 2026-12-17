@@ -61,7 +61,8 @@ fun AddServerScreen(existing: Account?, onDone: () -> Unit, onCancel: (() -> Uni
     val scope = rememberCoroutineScope()
     var server by rememberSaveable { mutableStateOf(existing?.baseUrl.orEmpty()) }
     var tokenId by rememberSaveable { mutableStateOf("") }
-    var secret by rememberSaveable { mutableStateOf("") }
+    // Not saveable: the secret must not end up in the saved instance state.
+    var secret by remember { mutableStateOf("") }
     var showSecret by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     // A problem with the address shows under the address, one with the token under the secret.
@@ -80,7 +81,7 @@ fun AddServerScreen(existing: Account?, onDone: () -> Unit, onCancel: (() -> Uni
             try {
                 api.check()
                 val info = withContext(Dispatchers.IO) { runCatching { api.system() }.getOrNull() }
-                val colors = ServerTheme.fetch(app.http, url)
+                val colors = ServerTheme.fetch(app.http, url) ?: org.tabulis.data.ServerColors()
                 if (existing != null && existing.baseUrl == url) {
                     app.accounts.replaceToken(existing, tokenId.trim(), secret.trim())
                     app.accounts.update(app.accounts.all.value.first { it.id == existing.id }.copy(colors = colors, name = info?.appName ?: existing.name))

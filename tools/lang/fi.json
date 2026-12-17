@@ -57,5 +57,7 @@
   "app.theme_system": "Laitteen asetus",
   "app.token_rejected": "Palvelin hylkäsi tunnisteen.",
   "app.token_where": "Luo tunniste BookStackissa kohdassa :account, :security.",
-  "app.token_wrong": "Tunnisteen ID tai salaisuus on väärin."
+  "app.token_wrong": "Tunnisteen ID tai salaisuus on väärin.",
+  "app.discard": "Hylkää",
+  "app.remove_server_pending": "Poistaa palvelimen :name ja :count lähettämättömän muutoksen tästä laitteesta.|Poistaa palvelimen :name ja :count lähettämätöntä muutosta tästä laitteesta."
 }

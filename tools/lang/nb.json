@@ -57,5 +57,7 @@
   "app.theme_system": "Enhetens innstilling",
   "app.token_rejected": "Tjeneren avviste API-nøkkelen.",
   "app.token_where": "Opprett API-nøkkelen i BookStack under :account, :security.",
-  "app.token_wrong": "Identifikator eller hemmelighet er feil."
+  "app.token_wrong": "Identifikator eller hemmelighet er feil.",
+  "app.discard": "Forkast",
+  "app.remove_server_pending": "Fjerner :name og :count usendt endring fra denne enheten.|Fjerner :name og :count usendte endringer fra denne enheten."
 }

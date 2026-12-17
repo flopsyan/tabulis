@@ -57,5 +57,7 @@
   "app.theme_system": "Seadme seade",
   "app.token_rejected": "Server lükkas tunnuse tagasi.",
   "app.token_where": "Loo tunnus BookStackis jaotises :account, :security.",
-  "app.token_wrong": "Tunnuse ID või võti on vale."
+  "app.token_wrong": "Tunnuse ID või võti on vale.",
+  "app.discard": "Loobu",
+  "app.remove_server_pending": "Eemaldab :name ja :count saatmata muudatuse sellest seadmest.|Eemaldab :name ja :count saatmata muudatust sellest seadmest."
 }

@@ -84,6 +84,12 @@ fun MarkdownPreview(markdown: String, imageDir: File, images: Map<String, String
 
                     // The preview is for looking only.
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+
+                    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                        (view.parent as? ViewGroup)?.removeView(view)
+                        view.destroy()
+                        return true
+                    }
                 }
             }
         },

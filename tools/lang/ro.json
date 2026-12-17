@@ -57,5 +57,7 @@
   "app.theme_system": "Setarea dispozitivului",
   "app.token_rejected": "Serverul a respins tokenul.",
   "app.token_where": "Creează tokenul în BookStack la :account, :security.",
-  "app.token_wrong": "ID-ul sau secretul tokenului este greșit."
+  "app.token_wrong": "ID-ul sau secretul tokenului este greșit.",
+  "app.discard": "Renunță",
+  "app.remove_server_pending": "Elimină :name și :count modificare netrimisă de pe acest dispozitiv.|Elimină :name și modificările netrimise (:count) de pe acest dispozitiv."
 }

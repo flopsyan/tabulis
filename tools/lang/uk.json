@@ -57,5 +57,7 @@
   "app.theme_system": "Як на пристрої",
   "app.token_rejected": "Сервер відхилив токен.",
   "app.token_where": "Створіть токен у BookStack у розділі :account, :security.",
-  "app.token_wrong": "Неправильний ID токена або ключ."
+  "app.token_wrong": "Неправильний ID токена або ключ.",
+  "app.discard": "Скасувати",
+  "app.remove_server_pending": "Видаляє :name та :count невідправлену зміну з цього пристрою.|Видаляє :name та невідправлені зміни (:count) з цього пристрою."
 }

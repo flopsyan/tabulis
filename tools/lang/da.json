@@ -57,5 +57,7 @@
   "app.theme_system": "Enhedens indstilling",
   "app.token_rejected": "Serveren afviste tokenet.",
   "app.token_where": "Opret tokenet i BookStack under :account, :security.",
-  "app.token_wrong": "Token-ID eller hemmelighed er forkert."
+  "app.token_wrong": "Token-ID eller hemmelighed er forkert.",
+  "app.discard": "Kassér",
+  "app.remove_server_pending": "Fjerner :name og :count ikke-sendt ændring fra denne enhed.|Fjerner :name og :count ikke-sendte ændringer fra denne enhed."
 }

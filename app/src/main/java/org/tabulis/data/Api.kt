@@ -110,6 +110,17 @@ class BookStackApi(val baseUrl: String, private val tokenId: String, private val
     suspend fun searchBook(bookId: Long, query: String, page: Int, count: Int = 40): ListAnswer<SearchHit> =
         get("search/book/$bookId?" + query("query" to query, "page" to page.toString(), "count" to count.toString()), ListAnswer.serializer(SearchHit.serializer()))
 
+    /** Items of [type] ("pages", "chapters", ...) named [name] under the given parent filters, newest first. */
+    suspend fun findByName(type: String, name: String, vararg filters: Pair<String, Long>): List<CreatedItem> {
+        val q = buildList {
+            add("filter[name]" to name)
+            filters.forEach { (k, v) -> add("filter[$k]" to v.toString()) }
+            add("sort" to "-created_at")
+            add("count" to "20")
+        }
+        return get("$type?" + query(*q.toTypedArray()), ListAnswer.serializer(CreatedItem.serializer())).data
+    }
+
     suspend fun attachments(pageId: Long): List<AttachmentItem> =
         get("attachments?count=500&filter[uploaded_to]=$pageId", ListAnswer.serializer(AttachmentItem.serializer())).data
 
@@ -193,13 +204,20 @@ class BookStackApi(val baseUrl: String, private val tokenId: String, private val
      * An image from the page HTML. Public uploads come straight from the URL; with secure storage
      * the web route wants a session, so the API's image data endpoint is the second try.
      */
-    suspend fun imageBytes(url: String): Pair<ByteArray, String>? = withContext(Dispatchers.IO) {
+    suspend fun imageBytes(url: String, paced: Boolean = false): Pair<ByteArray, String>? = withContext(Dispatchers.IO) {
         val target = url.toHttpUrlOrNull() ?: return@withContext null
         direct(target)?.let { return@withContext it }
         if (!sameServer(target)) return@withContext null
+        // The API way counts against the rate limit like any other call.
+        if (paced) pace.withLock {
+            val wait = lastPaced + PACE_MS - System.currentTimeMillis()
+            if (wait > 0) delay(wait)
+            lastPaced = System.currentTimeMillis()
+        }
         try {
             http.newCall(request("image-gallery/url/data?" + query("url" to url)).get().build()).await().use { r ->
                 val type = r.header("Content-Type").orEmpty()
+                if (r.code == 429) throw ApiException.RateLimited(r.header("Retry-After")?.toIntOrNull() ?: 60)
                 if (r.isSuccessful && type.startsWith("image/")) r.body.bytes() to type else null
             }
         } catch (e: IOException) {
