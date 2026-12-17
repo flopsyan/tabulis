@@ -11,6 +11,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -101,6 +103,14 @@ fun PageScreen(id: Long, anchor: String) {
     var moving by remember { mutableStateOf(false) }
     var commentTo by remember { mutableStateOf<Long?>(null) }
     var commenting by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf(false) }
+    var attachmentsVersion by remember { mutableStateOf(0) }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            if (uploadAttachment(context, wiki, wiki.current(id), uri, toaster, s)) attachmentsVersion++
+        }
+    }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var scrollY by rememberSaveable(id) { mutableStateOf(0) }
 
@@ -108,7 +118,10 @@ fun PageScreen(id: Long, anchor: String) {
         val real = wiki.current(id)
         if (!wiki.ensurePage(real)) missing = wiki.page(real) == null
         else if (wiki.page(real)?.local == false) wiki.refreshPage(real)
-        attachments = withContext(Dispatchers.IO) { runCatching { if (real > 0) wiki.api.attachments(real).sortedBy { it.order } else emptyList() }.getOrDefault(emptyList()) }
+    }
+    LaunchedEffect(id, attachmentsVersion) {
+        val real = wiki.current(id)
+        attachments = withContext(Dispatchers.IO) { runCatching { if (real > 0) wiki.api.attachments(real).sortedBy { it.order } else emptyList() }.getOrDefault(attachments) }
     }
 
     val dark = bs.dark
@@ -193,6 +206,9 @@ fun PageScreen(id: Long, anchor: String) {
             SheetRow(R.drawable.bs_book, s["entities.books_navigation"], iconColor = bs.book) { menu = false; nav.go(BookRoute(p.bookId)) }
             SheetRow(R.drawable.bs_folder, s["entities.pages_move"]) { menu = false; moving = true }
             if (p.id > 0) {
+                SheetRow(R.drawable.bs_attach, s["entities.attachments_upload"]) { menu = false; pickFile.launch(arrayOf("*/*")) }
+                SheetRow(R.drawable.bs_link, s["entities.attachments_link"]) { menu = false; linking = true }
+                SheetRow(R.drawable.bs_download, s["entities.export"]) { menu = false; exporting = true }
                 SheetRow(R.drawable.bs_export, s["app.share_link"]) {
                     menu = false
                     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${account.baseUrl}/link/${p.id}"), null))
@@ -210,6 +226,28 @@ fun PageScreen(id: Long, anchor: String) {
     )
 
     if (moving) page?.let { p -> MoveSheet(p.bookId, p.chapterId, onDismiss = { moving = false }) { book, chapter -> scope.launch { wiki.movePage(p.id, book, chapter) } } }
+
+    if (exporting) Sheet({ exporting = false }) {
+        listOf("pdf" to s["entities.export_pdf"], "markdown" to s["entities.export_md"], "plaintext" to s["entities.export_text"], "html" to s["entities.export_html"]).forEach { (format, label) ->
+            SheetRow(R.drawable.bs_export, label) {
+                exporting = false
+                page?.let { p -> scope.launch { exportPage(context, wiki, p.id, p.slug.ifBlank { "page" }, format, toaster, s) } }
+            }
+        }
+    }
+
+    if (linking) AttachLinkDialog(onDismiss = { linking = false }) { name, url ->
+        scope.launch {
+            try {
+                wiki.api.addLinkAttachment(wiki.current(id), name, url)
+                attachmentsVersion++
+            } catch (e: ApiException.Offline) {
+                toaster.show(s["app.needs_connection"], error = true)
+            } catch (e: ApiException) {
+                toaster.show(s["errors.error_occurred"], error = true)
+            }
+        }
+    }
 
     if (commenting) CommentDialog(
         title = if (commentTo != null) s["common.reply"] else s["entities.comment_add"],
@@ -364,5 +402,63 @@ private fun CommentDialog(title: String, onDismiss: () -> Unit, onSend: (String)
             text, { text = it }, "", Modifier.padding(top = 12.dp), placeholder = s["entities.comment_placeholder"], singleLine = false, minLines = 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
+    }
+}
+
+/** Uploads a picked file as an attachment of the page; needs the server. */
+private suspend fun uploadAttachment(context: Context, wiki: Wiki, pageId: Long, uri: Uri, toaster: Toaster, s: Strings): Boolean {
+    return try {
+        val (name, bytes) = withContext(Dispatchers.IO) {
+            val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            } ?: "file"
+            name to (context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0))
+        }
+        wiki.api.uploadAttachment(pageId, name, context.contentResolver.getType(uri) ?: "application/octet-stream", bytes)
+        true
+    } catch (e: ApiException.Offline) {
+        toaster.show(s["app.needs_connection"], error = true)
+        false
+    } catch (e: ApiException) {
+        toaster.show(s["errors.error_occurred"], error = true)
+        false
+    }
+}
+
+/** BookStack's export, handed to the share sheet. */
+private suspend fun exportPage(context: Context, wiki: Wiki, pageId: Long, slug: String, format: String, toaster: Toaster, s: Strings) {
+    try {
+        val bytes = wiki.api.export(pageId, format)
+        val (ext, mime) = when (format) {
+            "pdf" -> "pdf" to "application/pdf"
+            "markdown" -> "md" to "text/markdown"
+            "html" -> "html" to "text/html"
+            else -> "txt" to "text/plain"
+        }
+        val file = withContext(Dispatchers.IO) {
+            File(File(context.cacheDir, "exports").apply { mkdirs() }, "$slug.$ext").apply { writeBytes(bytes) }
+        }
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        context.startActivity(
+            Intent.createChooser(Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null),
+        )
+    } catch (e: ApiException.Offline) {
+        toaster.show(s["app.needs_connection"], error = true)
+    } catch (e: ApiException) {
+        toaster.show(s["errors.error_occurred"], error = true)
+    }
+}
+
+@Composable
+private fun AttachLinkDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
+    val s = LocalStrings.current
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("https://") }
+    BsDialog(s["entities.attachments_link"], onDismiss, action = s["common.add"], actionEnabled = name.isNotBlank() && url.length > 8, onAction = {
+        onAdd(name.trim(), url.trim())
+        onDismiss()
+    }) {
+        Field(name, { name = it }, s["common.name"], Modifier.padding(top = 12.dp))
+        Field(url, { url = it }, s["app.link_url"], Modifier.padding(top = 12.dp), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, autoCorrectEnabled = false))
     }
 }

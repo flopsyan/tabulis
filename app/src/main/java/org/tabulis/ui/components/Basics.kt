@@ -258,10 +258,11 @@ fun EntityRow(
             .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.Top,
+        // A name alone sits in the middle of the row; with more lines the icon stays by the first.
+        verticalAlignment = if (description.isNullOrBlank() && meta.isNullOrBlank() && !pending) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BsIcon(entityIcon(type), color, Modifier.padding(top = 2.dp), size = 22.dp)
+        BsIcon(entityIcon(type), color, Modifier.padding(top = if (description.isNullOrBlank() && meta.isNullOrBlank() && !pending) 0.dp else 2.dp), size = 22.dp)
         Column(Modifier.weight(1f)) {
             Text(name, color = color, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!description.isNullOrBlank()) Text(description, color = bs.muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)

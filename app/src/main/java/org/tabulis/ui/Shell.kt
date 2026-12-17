@@ -230,7 +230,7 @@ private fun Drawer(account: Account, nav: NavHostController, close: () -> Unit) 
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(a.name.ifBlank { "BookStack" }, color = bs.heading, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(a.baseUrl.removePrefix("https://").removePrefix("http://"), color = bs.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(serverLabel(a, accounts), color = bs.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (a.id == account.id) BsIcon(R.drawable.bs_check, bs.primary, size = 20.dp, label = s["app.current_server"])
                 }
@@ -272,4 +272,10 @@ fun ServerLogo(account: Account, modifier: Modifier = Modifier, onHeader: Boolea
         if (file != null) coil3.compose.AsyncImage(file, null, Modifier.fillMaxSize())
         else BsIcon(R.drawable.bs_book, if (onHeader) bs.onPrimary else androidx.compose.ui.graphics.Color.White)
     }
+}
+
+/** The server's address; two tokens for one server are told apart by the token ID. */
+fun serverLabel(account: Account, all: List<Account>): String {
+    val host = account.baseUrl.removePrefix("https://").removePrefix("http://")
+    return if (all.count { it.baseUrl == account.baseUrl } > 1) "$host, ${account.tokenId.take(10)}" else host
 }

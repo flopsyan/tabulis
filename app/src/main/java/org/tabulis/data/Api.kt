@@ -115,6 +115,25 @@ class BookStackApi(val baseUrl: String, private val tokenId: String, private val
 
     suspend fun attachment(id: Long): AttachmentRead = get("attachments/$id", AttachmentRead.serializer())
 
+    /** BookStack's own export of a page: pdf, markdown, plaintext or html. */
+    suspend fun export(pageId: Long, format: String): ByteArray = withContext(Dispatchers.IO) {
+        val response = try {
+            http.newCall(request("pages/$pageId/export/$format").get().build()).await()
+        } catch (e: IOException) {
+            throw ApiException.Offline()
+        }
+        response.use { r ->
+            when {
+                r.isSuccessful -> r.body.bytes()
+                r.code == 401 -> throw ApiException.Unauthorized()
+                r.code == 403 -> throw ApiException.Forbidden("")
+                r.code == 404 -> throw ApiException.NotFound()
+                r.code >= 500 -> throw ApiException.Offline()
+                else -> throw ApiException.Failed(r.code, "")
+            }
+        }
+    }
+
     suspend fun createPage(body: JsonObject): PageRead = send("POST", "pages", body, PageRead.serializer())
     suspend fun updatePage(id: Long, body: JsonObject): PageRead = send("PUT", "pages/$id", body, PageRead.serializer())
     suspend fun deletePage(id: Long) = delete("pages/$id")

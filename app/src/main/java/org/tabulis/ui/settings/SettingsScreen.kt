@@ -91,7 +91,7 @@ fun SettingsScreen() {
                         Spacer(Modifier.size(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(a.name.ifBlank { "BookStack" }, color = bs.heading, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOf(a.baseUrl, a.version).filter { it.isNotBlank() }.joinToString("  "), color = bs.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(listOf(org.tabulis.ui.serverLabel(a, accounts), a.version).filter { it.isNotBlank() }.joinToString("  "), color = bs.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         IconBtn(R.drawable.bs_edit, s["app.change_token"], bs.muted) { nav.go(AddServerRoute(a.id)) }
                         IconBtn(R.drawable.bs_delete, s["app.remove_server"], bs.muted) { remove = a }
