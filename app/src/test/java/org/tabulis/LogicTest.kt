@@ -130,6 +130,7 @@ class LogicTest {
         assertEquals("zh_CN", Strings.systemCode(Locale.forLanguageTag("zh-CN")))
         assertEquals("nb", Strings.systemCode(Locale.forLanguageTag("no")))
         assertEquals("de", Strings.systemCode(Locale.GERMANY))
+        assertEquals("ku", Strings.systemCode(Locale.forLanguageTag("ckb")))
         assertEquals("en", Strings.systemCode(Locale.forLanguageTag("sw")))
     }
 }

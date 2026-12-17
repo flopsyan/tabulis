@@ -68,6 +68,8 @@ class Strings(val code: String, private val map: Map<String, String>, private va
                 "iw" -> "he"
                 "in" -> "id"
                 "no" -> "nb"
+                // BookStack's Kurdish is Sorani (Central Kurdish), whose Android code is ckb.
+                "ckb" -> "ku"
                 else -> locale.language
             }
             val full = when {
