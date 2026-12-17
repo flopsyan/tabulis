@@ -4,6 +4,8 @@ An Android app for [BookStack](https://www.bookstackapp.com) wikis: read, search
 your pages, also offline. It talks to any BookStack through its API and looks like the
 server it is connected to.
 
+![Home, a page and the Markdown editor](docs/screenshots.png)
+
 ## Features
 
 - **Any BookStack**, several at once: add servers with an API token and switch between them.
@@ -14,8 +16,8 @@ server it is connected to.
   is kept as a copy.
 - **Both editors**: Markdown with preview for Markdown pages, a rich text editor for the others.
   Images can be added in both.
-- **Everything around a page**: tags, attachments, comments with replies, page contents,
-  previous and next page, moving to another book or chapter.
+- **Everything around a page**: tags, attachments (also uploading), comments with replies, page
+  contents, previous and next page, moving to another book or chapter, export as PDF or Markdown.
 - **BookStack's search** when online, including its search syntax.
 - **All BookStack languages**, reusing BookStack's own translations.
 
