@@ -52,8 +52,8 @@ object PageDocument {
             }
             b.append("</div>")
         }
-        b.append("<h1 class=\"tb-title\">").append(esc(page.name)).append("</h1>")
-        b.append("<div class=\"page-content\">").append(Html.forReader(page.html.orEmpty())).append("</div></main>")
+        b.append("<h1 class=\"tb-title\" dir=\"auto\">").append(esc(page.name)).append("</h1>")
+        b.append("<div class=\"page-content\" dir=\"auto\">").append(Html.forReader(page.html.orEmpty())).append("</div></main>")
 
         if (attachments.isNotEmpty()) {
             b.append("<section class=\"tb-card\"><h2 class=\"tb-section-title\">").append(esc(s["entities.pages_attachments"])).append("</h2><ul class=\"tb-list\">")
@@ -100,7 +100,7 @@ object PageDocument {
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>${css(context)}" +
             ":root{--color-primary:${hex(palette.primary)};--color-link:${hex(palette.link)};--tb-on-primary:${hex(onPrimary)}}" +
             "body{padding:0;background:transparent}html,html.dark-mode,html.dark-mode body{background:transparent}</style></head>" +
-            "<body><div class=\"page-content\" style=\"padding:12px 16px\">${Html.forReader(html)}</div></body></html>"
+            "<body><div class=\"page-content\" dir=\"auto\" style=\"padding:12px 16px\">${Html.forReader(html)}</div></body></html>"
 
     /** The rich text editor: the page styles, the content as an editable block, editor.js. */
     fun editor(context: Context, html: String, palette: Palette, onPrimary: Long, dark: Boolean, s: Strings): String {
@@ -110,14 +110,14 @@ object PageDocument {
             ":root{--color-primary:${hex(palette.primary)};--color-link:${hex(palette.link)};--tb-on-primary:${hex(onPrimary)}}" +
             "body{padding:0;background:transparent}html,html.dark-mode,html.dark-mode body{background:transparent}" +
             "#editor{outline:none;min-height:70vh;padding:12px 16px 48px;caret-color:var(--color-primary)}</style></head>" +
-            "<body><div id=\"editor\" class=\"page-content\" contenteditable=\"true\">${html.ifBlank { "<p><br></p>" }}</div><script>$js</script></body></html>"
+            "<body><div id=\"editor\" class=\"page-content\" dir=\"auto\" contenteditable=\"true\">${html.ifBlank { "<p><br></p>" }}</div><script>$js</script></body></html>"
     }
 
     private fun comment(b: StringBuilder, node: CommentNode, s: Strings, depth: Int) {
         val c = node.comment
         b.append("<div class=\"tb-comment").append(if (depth > 0) " tb-reply" else "").append("\"><div class=\"tb-comment-head\"><strong>")
             .append(esc(c.createdBy.userName() ?: s["common.deleted_user"])).append("</strong> ").append(esc(date(c.createdAt, s).orEmpty())).append("</div>")
-        b.append(Html.forReader(c.html))
+        b.append("<div dir=\"auto\">").append(Html.forReader(c.html)).append("</div>")
         b.append("<a class=\"tb-small-link\" href=\"tabulis://reply/").append(c.localId).append("\">").append(esc(s["common.reply"])).append("</a>")
         b.append("</div>")
         for (child in node.children) comment(b, child, s, depth + 1)

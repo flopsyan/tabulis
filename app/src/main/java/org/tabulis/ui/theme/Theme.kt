@@ -12,6 +12,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.tabulis.data.Palette
@@ -109,10 +111,13 @@ fun TabulisTheme(server: ServerColors, dark: Boolean, content: @Composable () ->
             secondaryContainer = bs.hover, onSecondaryContainer = bs.text, surfaceTint = bs.card,
         )
     }
-    // BookStack's text: normal tracking, line height 1.6.
-    val body = TextStyle(fontSize = 15.sp, lineHeight = 1.5.em, letterSpacing = 0.sp)
+    // BookStack's text: normal tracking, line height 1.6. Direction from the text itself: wiki
+    // content in an RTL interface (and the other way round) keeps its own direction.
+    val body = TextStyle(fontSize = 15.sp, lineHeight = 1.5.em, letterSpacing = 0.sp, textDirection = TextDirection.Content)
     val typography = Typography(bodyLarge = body, bodyMedium = body.copy(fontSize = 14.sp), labelLarge = TextStyle(fontSize = 14.sp, letterSpacing = 0.sp))
     CompositionLocalProvider(LocalBs provides bs) {
-        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography) {
+            CompositionLocalProvider(LocalTextStyle provides body, content = content)
+        }
     }
 }
